@@ -10,10 +10,13 @@ colors:
   ghost-line: "rgba(240,240,250,0.35)"
   hairline: "rgba(240,240,250,0.13)"
   hairline-strong: "rgba(240,240,250,0.24)"
-  result-positive: "#f07579"
-  result-negative: "#5cd68f"
-  result-inconclusive: "#ec994f"
-  integrity-verified: "#7fd0e6"
+  result-positive: "#ff4f64"
+  result-negative: "#2fe58c"
+  result-inconclusive: "#ffa329"
+  integrity-verified: "#35d9ff"
+  reagent-orange: "#ff6a2b"
+  reagent-magenta: "#ff3d8b"
+  reagent-violet: "#a647ff"
 typography:
   display:
     fontFamily: "D-DIN, Barlow, Noto Sans Devanagari Variable, system-ui, sans-serif"
@@ -23,7 +26,7 @@ typography:
     letterSpacing: "0.015em"
     textTransform: uppercase
   verdict:
-    fontSize: "clamp(3.5rem, 10vw, 8rem)"
+    fontSize: "clamp(2rem, 10vw, 8rem)"
     fontWeight: 700
     lineHeight: 0.88
   label:
@@ -42,8 +45,8 @@ rounded:
   pill: "32px"
   sm: "3px"
 components:
-  button: { background: "{colors.ghost}", border: "1px {colors.ghost-line}", rounded: "{rounded.pill}", height: "46px", hover: "fills spectral, text black" }
-  button-primary: { background: "{colors.spectral}", textColor: "#000", hover: "#fff + scale(1.03)" }
+  button: { background: "{colors.ghost}", border: "1px {colors.ghost-line}", rounded: "{rounded.pill}", height: "46px", hover: "fills spectral, text black, scale 1.04", press: "scale 0.93 + ripple" }
+  button-primary: { background: "reagent gradient (orange → magenta → violet)", textColor: "#000", hover: "gradient shifts + magenta glow + scale 1.05", press: "scale 0.93 + white ripple + haptic tick" }
   input: { background: "rgba(240,240,250,0.05)", border: "1px {colors.hairline-strong}", rounded: "{rounded.sm}", height: "48px" }
   badge: { rounded: "{rounded.pill}", height: "28px", label: "10.5px / 700 / uppercase" }
 ---
@@ -68,11 +71,11 @@ They weigh kilobytes and work offline in the PWA.
 
 | Scene | What it shows | Where |
 | --- | --- | --- |
-| `OrbitScene` | Night orbit over the subcontinent: limb airglow, city lights from real coordinates, record pings | Login hero |
-| `ReactionScene` | Macro of the pad reacting: reagent-orange ink folding into violet (NIJ Marquis + amphetamine, then + morphine, read from the reference data) | Login 01, Quick scan hero |
+| `OrbitScene` | Night orbit over the subcontinent: violet limb airglow, city lights from real coordinates, record pings in result colours. The camera leans toward the pointer; a tap opens a ring where it lands | Login hero |
+| `ReactionScene` | Macro of the pad reacting: reagent-orange ink folding into violet (NIJ Marquis + amphetamine, then + morphine, read from the reference data, graded saturated). A finger stirs the ink; a tap is a drop of sample that blooms violet | Login 01, Quick scan hero |
 | `CardScene` | The calibration pipeline, filmed: 5 taps on a ColorChecker 24, chart flattened, colour corrected, references ranked by the real `identify` | Login 02 |
 | `CurveScene` | Points of y² = x³ − 3x + b over a small prime field; a pen walks a double-and-add chain | Login 03, Evidence log hero, record fallback |
-| Sample orb (CSS) | The result's own corrected RGB rendered as a lit sphere | Result hero |
+| Sample orb (CSS) | The result's own corrected RGB rendered as a lit sphere; it leans toward the finger, its highlight follows, and it squashes when pressed | Result hero |
 | Evidence photo | The captured photo, pushed in slowly behind the title | Record detail hero |
 | Live map | OSM tiles inverted to dark monochrome, result markers glowing | Dashboard hero |
 
@@ -84,7 +87,11 @@ Film grain is a CSS noise tile jittered in steps (`.grain`). Heroes always carry
 - **Two Families.** Results: positive red, negative green, inconclusive orange. Integrity: verified cyan, invalid
   (= positive red), unverified (secondary text). Cyan never marks a result; green never marks a signature.
 - **Word and icon.** No state is colour alone: every badge, verdict and custody step carries its word and icon.
-- Saturation is capped at 80%.
+- **Vivid.** Result and integrity colours are fully saturated and stay above 6:1 on black.
+- **One accent: the reagent spectrum.** A Marquis reaction, orange → magenta → violet, marks actions only: primary
+  buttons, the active nav and tab indicator, the shutter, tap points, story step rules. Never a result, never a state.
+- **Evidence colours are never graded.** Swatches, the orb body and RGB values show the measured colour exactly; only
+  footage (scenes) and glows are saturated for effect.
 
 ## Typography
 
@@ -107,11 +114,16 @@ Film grain is a CSS noise tile jittered in steps (`.grain`). Heroes always carry
 
 ## Motion
 
-- One entrance per page: fade + 16px rise, 540ms, `cubic-bezier(.22,1,.36,1)`, staggered 120ms (`.rise`).
-- Login story sections reveal once on scroll (`.reveal`).
-- Hover: ghost buttons fill spectral; primary lifts with `scale(1.03)`.
-- Only transform and opacity are animated, apart from the working ruler and skeleton shimmer.
-- `prefers-reduced-motion`: animations collapse, and scenes draw a single still frame.
+- **Scale, with a spring.** Entrances scale in from 0.9 with a small overshoot (`--spring: cubic-bezier(.34,1.56,.64,1)`),
+  800ms, staggered 110ms (`.rise`). Login story sections do the same on scroll (`.reveal`).
+- **The verdict lands.** The verdict word and icon pop from 0.5; the sample orb springs in from 0.5 and then breathes
+  (±3.5%, 6 s). Match rows scale in one by one and their ΔE bars grow out in each reference's colour.
+- **Touch answers.** Every pressable (buttons, rows, tabs, nav, shutter) swells on hover and squashes on press
+  (0.93–0.975) with a ripple from the exact point touched. Primary actions, the shutter and capture taps add a haptic
+  tick on phones that support it. Tap points pop with an expanding ring.
+- **Footage reacts.** Scenes read a smoothed pointer and recent taps from `useScene`; the result orb follows the finger.
+- Only transform, scale and opacity are animated, apart from the working ruler and skeleton shimmer.
+- `prefers-reduced-motion`: animations collapse, ripples and tilt are off, and scenes draw a single still frame.
 
 ## Signature elements
 
@@ -123,8 +135,11 @@ Film grain is a CSS noise tile jittered in steps (`.grain`). Heroes always carry
 
 ## Don'ts
 
-- No cards, panels with fills, or drop shadows. A ring or a glow on a light source is fine; elevation is not.
-- No accent colour for decoration. If it is coloured, it is a result, an integrity state, or footage.
+- No cards, panels with fills, or drop shadows. A coloured glow on a light source (the orb, the verdict, a primary
+  action) is fine; grey elevation is not.
+- No accent colour for decoration. If it is coloured, it is a result, an integrity state, footage, or an action in the
+  reagent spectrum.
+- No gradient text. The reagent gradient fills surfaces and rules, never letters.
 - Never uppercase or track mono values, inputs, or Devanagari.
 - Never let a result look more certain than it is: inconclusive gets the orange hatched ring on its orb, and the
   uncalibrated and inconclusive notices stay loud.

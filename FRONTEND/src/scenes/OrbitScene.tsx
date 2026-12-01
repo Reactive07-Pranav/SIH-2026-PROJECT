@@ -133,7 +133,7 @@ function buildLights(): Lights {
     const level = i >> 1, cool = i & 1
     const a = ALPHA[level] * (cool ? 0.8 : 1)
     return {
-      style: cool ? `rgba(240,240,250,${a})` : `rgba(255,198,132,${a})`,
+      style: cool ? `rgba(206,222,255,${a})` : `rgba(255,172,84,${a})`,
       size: SIZE[level],
       xyz: new Float32Array(xyz),
     }
@@ -152,15 +152,18 @@ function buildLights(): Lights {
   return cache
 }
 
+/** Positive, negative, inconclusive: the same values as --pos, --neg, --inc in styles.css. */
+const RESULT_COLOURS = ['#ff4f64', '#2fe58c', '#ffa329']
+
 function makeSprite(): HTMLCanvasElement {
   const c = document.createElement('canvas')
   c.width = c.height = 64
   const g = c.getContext('2d')!
   const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32)
-  grad.addColorStop(0, 'rgba(255,222,176,0.95)')
-  grad.addColorStop(0.16, 'rgba(255,186,118,0.4)')
-  grad.addColorStop(0.48, 'rgba(255,150,86,0.09)')
-  grad.addColorStop(1, 'rgba(255,140,70,0)')
+  grad.addColorStop(0, 'rgba(255,214,150,0.98)')
+  grad.addColorStop(0.16, 'rgba(255,150,60,0.5)')
+  grad.addColorStop(0.48, 'rgba(255,100,40,0.13)')
+  grad.addColorStop(1, 'rgba(255,80,30,0)')
   g.fillStyle = grad
   g.fillRect(0, 0, 64, 64)
   return c
@@ -173,7 +176,7 @@ function createOrbit(canvas: HTMLCanvasElement): Renderer | null {
   const sprite = makeSprite()
 
   return {
-    draw({ t, w, h, dpr }) {
+    draw({ t, w, h, dpr, pointer, taps }) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       ctx.globalCompositeOperation = 'source-over'
       ctx.globalAlpha = 1
@@ -184,8 +187,10 @@ function createOrbit(canvas: HTMLCanvasElement): Renderer | null {
       const R = h * 1.5
       const cx = w * (wide ? 0.66 : 0.5)
       const cy = h * 0.17 + R
-      const lat0 = (-20 + 1.4 * Math.sin(t * 0.021)) * D2R
-      const lon0 = (80.5 + 5 * Math.sin(t * 0.013)) * D2R
+      // The camera leans toward the pointer (or a dragging finger): a few degrees of parallax.
+      const lean = 0.35 + 0.65 * pointer.over
+      const lat0 = (-20 + 1.4 * Math.sin(t * 0.021) - 3.2 * lean * (pointer.y / h - 0.5)) * D2R
+      const lon0 = (80.5 + 5 * Math.sin(t * 0.013) + 8 * lean * (pointer.x / w - 0.5)) * D2R
       const sLa = Math.sin(lat0), cLa = Math.cos(lat0), sLo = Math.sin(lon0), cLo = Math.cos(lon0)
       const f0 = cLa * cLo, f1 = cLa * sLo, f2 = sLa
       const e0 = -sLo, e1 = cLo
@@ -257,20 +262,30 @@ function createOrbit(canvas: HTMLCanvasElement): Renderer | null {
       }
       ctx.globalAlpha = 1
 
-      // Records coming in: a ring that opens and fades over a city.
-      ctx.strokeStyle = '#f0f0fa'
-      ctx.lineWidth = 1
+      // Records coming in: a ring that opens and fades over a city, in the colour of its result.
+      ctx.lineWidth = 1.4
       L.pings.forEach((xyz, i) => {
         const ph = ((t + i * 1.37) % 11) / 2.8
         if (ph > 1) return
         const p = proj(xyz)
         if (p.Z < 0.05) return
         const rad = 3 + 30 * (1 - Math.pow(1 - ph, 3))
-        ctx.globalAlpha = (1 - ph) * 0.85
+        ctx.globalAlpha = (1 - ph) * 0.95
+        ctx.strokeStyle = ctx.fillStyle = RESULT_COLOURS[i % RESULT_COLOURS.length]
         ctx.beginPath(); ctx.ellipse(p.X, p.Y, rad, rad * p.Z, 0, 0, TAU); ctx.stroke()
-        ctx.fillStyle = '#f0f0fa'
-        ctx.fillRect(p.X - 1.2, p.Y - 1.2, 2.4, 2.4)
+        ctx.fillRect(p.X - 1.4, p.Y - 1.4, 2.8, 2.8)
       })
+      // A tap lands like a record: a ring opens where the finger touched.
+      for (const tap of taps) {
+        const ph = tap.age / 1.6
+        if (ph > 1) continue
+        const ease = 1 - Math.pow(1 - ph, 3)
+        ctx.globalAlpha = 1 - ph
+        ctx.strokeStyle = RESULT_COLOURS[Math.floor(tap.x + tap.y) % RESULT_COLOURS.length]
+        ctx.lineWidth = 2.2 * (1 - ph) + 0.6
+        ctx.beginPath(); ctx.arc(tap.x, tap.y, 6 + 90 * ease, 0, TAU); ctx.stroke()
+        ctx.beginPath(); ctx.arc(tap.x, tap.y, 3 + 40 * ease, 0, TAU); ctx.stroke()
+      }
       ctx.globalAlpha = 1
 
       // Haze that swallows lights near the horizon.
@@ -284,20 +299,20 @@ function createOrbit(canvas: HTMLCanvasElement): Renderer | null {
       // Airglow on the limb, and a faint dawn on one side.
       ctx.globalCompositeOperation = 'lighter'
       const atm = ctx.createRadialGradient(cx, cy, R * 0.965, cx, cy, R * 1.04)
-      atm.addColorStop(0, 'rgba(70,90,255,0)')
-      atm.addColorStop(0.4, 'rgba(80,100,255,0.07)')
-      atm.addColorStop(0.466, 'rgba(190,200,255,0.6)')
-      atm.addColorStop(0.5, 'rgba(120,140,255,0.22)')
-      atm.addColorStop(0.66, 'rgba(90,110,255,0.05)')
-      atm.addColorStop(1, 'rgba(70,90,255,0)')
+      atm.addColorStop(0, 'rgba(60,70,255,0)')
+      atm.addColorStop(0.4, 'rgba(70,90,255,0.12)')
+      atm.addColorStop(0.466, 'rgba(150,175,255,0.85)')
+      atm.addColorStop(0.5, 'rgba(90,110,255,0.34)')
+      atm.addColorStop(0.66, 'rgba(110,70,255,0.09)')
+      atm.addColorStop(1, 'rgba(70,60,255,0)')
       ctx.fillStyle = atm
       ctx.fillRect(0, 0, w, h)
       const da = -0.28 + 0.03 * Math.sin(t * 0.05)
       const dx = cx + R * Math.sin(da), dy = cy - R * Math.cos(da)
       const dawn = ctx.createRadialGradient(dx, dy, 0, dx, dy, h * 0.9)
-      dawn.addColorStop(0, 'rgba(150,130,255,0.2)')
-      dawn.addColorStop(0.4, 'rgba(110,110,255,0.05)')
-      dawn.addColorStop(1, 'rgba(90,90,255,0)')
+      dawn.addColorStop(0, 'rgba(190,90,255,0.32)')
+      dawn.addColorStop(0.4, 'rgba(120,80,255,0.09)')
+      dawn.addColorStop(1, 'rgba(90,70,255,0)')
       ctx.fillStyle = dawn
       ctx.fillRect(0, 0, w, h)
       ctx.globalCompositeOperation = 'source-over'

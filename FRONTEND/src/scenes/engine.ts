@@ -5,7 +5,12 @@ import { useEffect, type RefObject } from 'react'
  * it stays crisp at any size, weighs a few kilobytes, and works offline in the PWA.
  */
 
-export interface Frame { t: number; w: number; h: number; dpr: number }
+/** Smoothed pointer (mouse or finger) in canvas CSS px. `over` eases 0→1 while it is on the canvas; `press` jumps
+ *  to 1 on a press and decays. */
+export interface Pointer { x: number; y: number; over: number; press: number }
+/** A recent press on the canvas, `age` seconds ago (kept for 3 s). */
+export interface Tap { x: number; y: number; age: number }
+export interface Frame { t: number; w: number; h: number; dpr: number; pointer: Pointer; taps: Tap[] }
 export interface Renderer {
   resize?(w: number, h: number, dpr: number): void
   draw(f: Frame): void
@@ -42,14 +47,49 @@ export function useScene(
     const minGap = 1000 / fps - 2
     let w = 1, h = 1, dpr = 1, raf = 0, onScreen = false, clock = 0, last = 0
 
-    const paint = () => r.draw({ t: reduce ? still : clock, w, h, dpr })
+    // Touch and mouse: scenes respond to where the finger is. Listening on window, because the footage sits behind
+    // the page copy and never receives the events itself.
+    const pointer: Pointer = { x: 0, y: 0, over: 0, press: 0 }
+    const aim = { x: 0, y: 0, over: 0, seen: false }
+    let presses: { x: number; y: number; at: number }[] = []
+    const local = (e: PointerEvent) => {
+      const b = canvas.getBoundingClientRect()
+      const x = e.clientX - b.left, y = e.clientY - b.top
+      return { x, y, inside: x >= 0 && y >= 0 && x <= b.width && y <= b.height }
+    }
+    const onMove = (e: PointerEvent) => {
+      const p = local(e)
+      aim.x = p.x; aim.y = p.y; aim.over = p.inside ? 1 : 0
+      if (!aim.seen) { pointer.x = p.x; pointer.y = p.y; aim.seen = true }
+    }
+    const onDown = (e: PointerEvent) => {
+      const p = local(e)
+      if (!p.inside) return
+      onMove(e)
+      pointer.press = 1
+      presses = [...presses.slice(-5), { x: p.x, y: p.y, at: clock }]
+    }
+    const onUp = (e: PointerEvent) => { if (e.pointerType !== 'mouse') aim.over = 0 }   // a lifted finger has left
+    const onOut = (e: PointerEvent) => { if (!e.relatedTarget) aim.over = 0 }
+
+    const paint = () => r.draw({
+      t: reduce ? still : clock, w, h, dpr,
+      pointer: reduce ? { x: w / 2, y: h / 2, over: 0, press: 0 } : pointer,
+      taps: reduce ? [] : presses.filter(p => clock - p.at < 3).map(p => ({ x: p.x, y: p.y, age: clock - p.at })),
+    })
 
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop)
       const gap = now - last
       if (gap < minGap) return
-      clock += Math.min(0.25, gap / 1000)   // keeps real-time pace on throttled frames, without jumps
+      const dt = Math.min(0.25, gap / 1000)   // keeps real-time pace on throttled frames, without jumps
+      clock += dt
       last = now
+      const follow = 1 - Math.exp(-dt * 7)
+      pointer.x += (aim.x - pointer.x) * follow
+      pointer.y += (aim.y - pointer.y) * follow
+      pointer.over += (aim.over - pointer.over) * (1 - Math.exp(-dt * 4))
+      pointer.press *= Math.exp(-dt * 2.2)
       paint()
     }
 
@@ -65,6 +105,7 @@ export function useScene(
       dpr = Math.min(window.devicePixelRatio || 1, dprCap) * scale
       canvas.width = Math.max(1, Math.round(w * dpr))
       canvas.height = Math.max(1, Math.round(h * dpr))
+      if (!aim.seen) { pointer.x = aim.x = w / 2; pointer.y = aim.y = h / 2 }
       r.resize?.(w, h, dpr)
       paint() // resizing clears the bitmap; repaint before the next frame
     }
@@ -74,12 +115,24 @@ export function useScene(
     const io = new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; sync() }, { rootMargin: '120px' })
     io.observe(canvas)
     document.addEventListener('visibilitychange', sync)
+    if (!reduce) {
+      window.addEventListener('pointermove', onMove, { passive: true })
+      window.addEventListener('pointerdown', onDown, { passive: true })
+      window.addEventListener('pointerup', onUp, { passive: true })
+      window.addEventListener('pointercancel', onUp, { passive: true })
+      window.addEventListener('pointerout', onOut, { passive: true })
+    }
     resize()
 
     return () => {
       cancelAnimationFrame(raf); raf = 0
       ro.disconnect(); io.disconnect()
       document.removeEventListener('visibilitychange', sync)
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerdown', onDown)
+      window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('pointercancel', onUp)
+      window.removeEventListener('pointerout', onOut)
       r.dispose?.()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

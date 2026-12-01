@@ -22,21 +22,27 @@
   --accent: var(--spectral);
   --on-accent: #000;
 
-  /* Results family (saturation capped at 80%) */
-  --pos: #f07579;
-  --pos-bg: rgba(240, 117, 121, 0.1);
-  --pos-line: rgba(240, 117, 121, 0.5);
-  --neg: #5cd68f;
-  --neg-bg: rgba(92, 214, 143, 0.09);
-  --neg-line: rgba(92, 214, 143, 0.45);
-  --inc: #ec994f;
-  --inc-bg: rgba(236, 153, 79, 0.1);
-  --inc-line: rgba(236, 153, 79, 0.55);
+  /* Results family: vivid, each above 6:1 on black */
+  --pos: #ff4f64;
+  --pos-bg: rgba(255, 79, 100, 0.13);
+  --pos-line: rgba(255, 79, 100, 0.62);
+  --neg: #2fe58c;
+  --neg-bg: rgba(47, 229, 140, 0.11);
+  --neg-line: rgba(47, 229, 140, 0.56);
+  --inc: #ffa329;
+  --inc-bg: rgba(255, 163, 41, 0.12);
+  --inc-line: rgba(255, 163, 41, 0.62);
 
   /* Integrity family */
-  --ok: #7fd0e6;
-  --ok-bg: rgba(127, 208, 230, 0.09);
-  --ok-line: rgba(127, 208, 230, 0.48);
+  --ok: #35d9ff;
+  --ok-bg: rgba(53, 217, 255, 0.11);
+  --ok-line: rgba(53, 217, 255, 0.56);
+
+  /* Reagent spectrum: a Marquis reaction (amphetamine orange to morphine violet). The one vivid accent for actions. */
+  --reagent-a: #ff6a2b;
+  --reagent-m: #ff3d8b;
+  --reagent-b: #a647ff;
+  --reaction: linear-gradient(100deg, var(--reagent-a), var(--reagent-m) 50%, var(--reagent-b));
   --bad: var(--pos);
   --unk: var(--text-2);
 
@@ -52,6 +58,7 @@
   --r-pill: 32px;
   --r-sm: 3px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);   /* spring-like: stiffness 120, damping 20 */
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);   /* overshoot: things land with a small bounce */
 
   --bar-h: 68px;
   --notice-h: 0px;
@@ -143,10 +150,11 @@ button { -webkit-tap-highlight-color: transparent }
   font-size: 12.5px; font-weight: 600; letter-spacing: var(--tr-wide); text-transform: uppercase; transition: color 0.2s;
 }
 .topnav a::after {
-  content: ""; position: absolute; left: 14px; right: 14px; bottom: 5px; height: 1px; background: var(--spectral);
-  transform: scaleX(0); transform-origin: left; transition: transform 0.4s var(--ease);
+  content: ""; position: absolute; left: 14px; right: 14px; bottom: 5px; height: 2px; border-radius: 2px; background: var(--reaction);
+  transform: scaleX(0); transform-origin: left; transition: transform 0.5s var(--spring);
 }
 .topnav a:hover { color: var(--text) }
+.topnav a:hover::after { transform: scaleX(0.35) }
 .topnav a.active { color: var(--text) }
 .topnav a.active::after { transform: scaleX(1) }
 
@@ -196,16 +204,31 @@ button { -webkit-tap-highlight-color: transparent }
   height: 46px; padding: 0 24px; border-radius: var(--r-pill); border: 1px solid var(--ghost-line);
   background: var(--ghost); color: var(--text); cursor: pointer; white-space: nowrap; text-decoration: none;
   font: 600 12.5px/1 var(--font-ui); letter-spacing: var(--tr-wide); text-transform: uppercase;
-  transition: background-color 0.2s, color 0.2s, border-color 0.2s, transform 0.2s var(--ease);
+  transition: scale 0.45s var(--spring), background-color 0.2s, color 0.2s, border-color 0.2s, box-shadow 0.3s, background-position 0.6s var(--ease);
 }
-.btn:hover:not(:disabled) { background: var(--spectral); border-color: var(--spectral); color: #000 }
-.btn:active:not(:disabled) { transform: translateY(1px) }
+.btn:hover:not(:disabled) { background-color: var(--spectral); border-color: var(--spectral); color: #000; scale: 1.04 }
+.btn:active:not(:disabled) { scale: 0.93; transition-duration: 0.1s, 0.2s, 0.2s, 0.2s, 0.3s, 0.6s }
 .btn:disabled { opacity: 0.36; cursor: not-allowed }
-.btn-primary { background: var(--spectral); border-color: var(--spectral); color: #000 }
-.btn-primary:hover:not(:disabled) { background: #fff; border-color: #fff; transform: scale(1.03) }
-.btn-primary:active:not(:disabled) { transform: scale(1.01) translateY(1px) }
+.btn-primary {
+  background-color: var(--reagent-m); background-image: var(--reaction); background-size: 200% 100%; background-position: 0 0;
+  border-color: transparent; color: #000; --rc: #fff;
+}
+.btn-primary:hover:not(:disabled) {
+  background-color: var(--reagent-m); border-color: transparent; color: #000; background-position: 100% 0;
+  box-shadow: 0 10px 36px -10px rgba(255, 61, 139, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.18) inset; scale: 1.05;
+}
 .btn-ghost { background: transparent; border-color: transparent; color: var(--text-2) }
 .btn-ghost:hover:not(:disabled) { background: var(--ghost); border-color: transparent; color: var(--text) }
+
+/* Press feedback: a ripple from the exact point of the touch (spawned by installPressFeedback in motion.ts). */
+.btn, .demo-row, a.rec, .tabbar a, .topnav a, .shutter { position: relative; overflow: hidden; isolation: isolate }
+.ripple {
+  position: absolute; z-index: -1; left: var(--x); top: var(--y); width: var(--d); height: var(--d);
+  margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2); border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, color-mix(in srgb, var(--rc, currentColor) 50%, transparent) 0%, color-mix(in srgb, var(--rc, currentColor) 16%, transparent) 45%, transparent 70%);
+  animation: ripple 0.7s var(--ease) forwards;
+}
+@keyframes ripple { from { scale: 0; opacity: 1 } to { scale: 1; opacity: 0 } }
 .btn-sm { height: 34px; padding: 0 14px; font-size: 11px; gap: 7px }
 .btn-lg { height: 54px; padding: 0 32px; font-size: 13px }
 .btn-block { width: 100% }
@@ -335,9 +358,10 @@ input[type="search"]::-webkit-search-cancel-button { filter: invert(1) }
 .hero-record .hero-copy h1 .mono { font-size: 0.62em; color: var(--text-2); vertical-align: 0.12em; margin-left: 0.2em }
 
 /* One orchestrated entrance per page: fade + 16px rise, 540ms, staggered 120ms. */
-.rise { animation: rise 0.54s var(--ease) both; animation-delay: calc(var(--i, 0) * 120ms + 60ms) }
-@keyframes rise { from { opacity: 0; transform: translateY(16px) } }
-.reveal { opacity: 0; transform: translateY(16px); transition: opacity 0.54s var(--ease), transform 0.54s var(--ease); transition-delay: calc(var(--i, 0) * 120ms) }
+.rise { animation: rise 0.8s var(--spring) both; animation-delay: calc(var(--i, 0) * 110ms + 60ms) }
+@keyframes rise { from { opacity: 0; transform: translateY(18px) scale(0.9) } }
+@keyframes pop { from { opacity: 0; scale: 0.5 } }
+.reveal { opacity: 0; transform: translateY(30px) scale(0.88); transition: opacity 0.6s var(--ease), transform 0.95s var(--spring); transition-delay: calc(var(--i, 0) * 110ms) }
 .reveal.in { opacity: 1; transform: none }
 
 /* ── Chain of custody: a mission timeline ───────────────────────────────── */
@@ -382,6 +406,7 @@ input[type="search"]::-webkit-search-cancel-button { filter: invert(1) }
 .m-row {
   display: grid; grid-template-columns: auto minmax(0, 1.2fr) minmax(80px, 1fr) auto; align-items: center; gap: 16px;
   padding: 12px 10px; border-bottom: 1px solid var(--line); color: var(--text-2);
+  animation: rise 0.7s var(--spring) both; animation-delay: calc(var(--n, 0) * 70ms + 200ms);
 }
 .m-cand { background: rgba(240, 240, 250, 0.045); color: var(--text) }
 .m-row:first-child.m-cand { box-shadow: inset 2px 0 0 var(--spectral) }
@@ -391,9 +416,14 @@ input[type="search"]::-webkit-search-cancel-button { filter: invert(1) }
 .m-group { font-weight: 700; letter-spacing: var(--tr-wide); text-transform: uppercase; font-size: 10.5px }
 .m-group-drug { color: var(--pos) }
 .m-group-other { color: var(--neg) }
-.m-bar { height: 2px; background: rgba(240, 240, 250, 0.1); position: relative }
-.m-bar i { position: absolute; inset: 0 auto 0 0; background: rgba(240, 240, 250, 0.55) }
-.m-cand .m-bar i { background: var(--spectral) }
+.m-bar { height: 4px; border-radius: 2px; background: rgba(240, 240, 250, 0.08); position: relative }
+.m-bar i {
+  --bar: color-mix(in srgb, rgb(var(--ref, 240 240 250)) 80%, white);
+  position: absolute; inset: 0 auto 0 0; border-radius: 2px; background: var(--bar); box-shadow: 0 0 14px var(--bar);
+  transform-origin: left; animation: grow 0.9s var(--spring) both; animation-delay: calc(var(--n, 0) * 70ms + 380ms);
+}
+.m-row:not(.m-cand) .m-bar i { opacity: 0.55; box-shadow: none }
+@keyframes grow { from { scale: 0 1 } }
 .m-de { font-size: 13px; font-weight: 600; letter-spacing: 0.04em; white-space: nowrap }
 
 .verdict-headline { margin-top: 18px; max-width: 30ch; font-size: clamp(1.25rem, 2.4vw, 1.75rem); font-weight: 600; line-height: 1.2; letter-spacing: var(--tr); text-transform: uppercase; text-wrap: balance }
@@ -431,10 +461,11 @@ input[type="search"]::-webkit-search-cancel-button { filter: invert(1) }
 .demo-row {
   display: inline-flex; align-items: center; gap: 12px; height: 36px; padding: 0 16px; border-radius: var(--r-pill);
   background: rgba(0, 0, 0, 0.4); border: 1px solid var(--line-strong); color: var(--text-2); font: inherit; font-size: 13px; cursor: pointer;
-  transition: border-color 0.2s, color 0.2s, background-color 0.2s;
+  transition: scale 0.45s var(--spring), border-color 0.2s, color 0.2s, background-color 0.2s;
 }
+.demo-row:active { scale: 0.94; transition-duration: 0.1s, 0.2s, 0.2s, 0.2s }
 .demo-row span:last-child { font-size: 10.5px; font-weight: 600; letter-spacing: var(--tr-wide); text-transform: uppercase; color: var(--text-3) }
-.demo-row:hover { border-color: var(--spectral); color: var(--text) }
+.demo-row:hover { border-color: var(--reagent-m); color: var(--text); scale: 1.04 }
 .demo-row:hover span:last-child { color: var(--text-2) }
 
 .telemetry { position: absolute; right: var(--gutter); bottom: 36px; display: flex; gap: 32px; margin: 0 }
@@ -457,7 +488,8 @@ input[type="search"]::-webkit-search-cancel-button { filter: invert(1) }
 .story-media-ink { background: radial-gradient(60% 70% at 66% 42%, rgba(106, 44, 112, 0.6), transparent 70%), radial-gradient(45% 60% at 36% 62%, rgba(214, 158, 46, 0.4), transparent 70%), #000 }
 .story-veil { position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0.25) 55%, rgba(0, 0, 0, 0) 100%), linear-gradient(0deg, rgba(0, 0, 0, 0.7) 0%, rgba(0, 0, 0, 0) 45%) }
 .story-text { max-width: 560px }
-.story-step { display: block; margin-bottom: 20px; color: var(--text-3); font-size: 13px; font-weight: 600; letter-spacing: 0.24em; font-variant-numeric: tabular-nums }
+.story-step::before { content: ""; width: 28px; height: 2px; border-radius: 2px; background: var(--reaction) }
+.story-step { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; color: var(--text); font-size: 15px; font-weight: 700; letter-spacing: 0.24em; font-variant-numeric: tabular-nums }
 .story h2 { font-size: clamp(2rem, 4vw, 3.25rem); line-height: 1.02; letter-spacing: var(--tr-head); max-width: 14ch }
 .story p { margin-top: 22px; max-width: 50ch; color: var(--text-2); font-size: 1.0625rem; line-height: 1.65 }
 .story-key { display: flex; flex-wrap: wrap; gap: 14px 28px; list-style: none; margin: 30px 0 0; padding: 0; color: var(--text-2); font-size: 11.5px; font-weight: 600; letter-spacing: var(--tr-wide); text-transform: uppercase }
@@ -514,10 +546,12 @@ input[type="search"]::-webkit-search-cancel-button { filter: invert(1) }
 .tap-dot {
   position: absolute; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%; pointer-events: none;
   display: grid; place-items: center; background: var(--spectral); color: #000; border: 2px solid #000;
-  font: 700 12px var(--font-ui); font-variant-numeric: tabular-nums; animation: tap-in 0.36s var(--ease);
+  font: 700 12px var(--font-ui); font-variant-numeric: tabular-nums; animation: tap-in 0.55s var(--spring) both;
 }
-.tap-dot-pad { background: #000; color: var(--spectral); border-color: var(--spectral) }
-@keyframes tap-in { from { transform: scale(1.8); opacity: 0 } }
+.tap-dot::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid var(--reagent-m); animation: tap-ring 0.8s var(--ease) forwards }
+.tap-dot-pad { background: #000; color: var(--spectral); border-color: var(--reagent-m); box-shadow: 0 0 18px var(--reagent-m) }
+@keyframes tap-in { from { scale: 0; opacity: 0 } }
+@keyframes tap-ring { from { scale: 1; opacity: 1 } to { scale: 3.4; opacity: 0 } }
 
 .print-card { display: inline-flex; align-items: center; gap: 10px; width: fit-content; color: var(--text-2); font-size: 12px; font-weight: 600; letter-spacing: var(--tr-wide); text-transform: uppercase; text-decoration: none }
 .print-card:hover { color: var(--text) }
@@ -525,11 +559,13 @@ input[type="search"]::-webkit-search-cancel-button { filter: invert(1) }
 .shutter-row { display: flex; align-items: center; gap: 24px; flex-wrap: wrap }
 .shutter {
   width: 88px; height: 88px; border-radius: 50%; border: 2px solid var(--spectral); background: transparent; padding: 0;
-  display: grid; place-items: center; cursor: pointer; transition: transform 0.2s var(--ease);
+  display: grid; place-items: center; cursor: pointer; transition: scale 0.45s var(--spring), border-color 0.25s, box-shadow 0.3s;
 }
-.shutter span { width: 70px; height: 70px; border-radius: 50%; background: var(--spectral); transition: transform 0.25s var(--ease) }
-.shutter:hover:not(:disabled) span { transform: scale(0.92) }
-.shutter:active:not(:disabled) { transform: scale(0.95) }
+.shutter span { width: 70px; height: 70px; border-radius: 50%; background: var(--spectral); transition: transform 0.45s var(--spring), background-color 0.25s }
+.shutter:hover:not(:disabled) { border-color: var(--reagent-m); box-shadow: 0 0 34px -6px var(--reagent-m) }
+.shutter:hover:not(:disabled) span { transform: scale(0.9) }
+.shutter:active:not(:disabled) { scale: 0.86; transition-duration: 0.1s, 0.25s, 0.3s }
+.shutter:active:not(:disabled) span { background: var(--reagent-m) }
 .shutter:disabled { opacity: 0.3; cursor: not-allowed }
 
 .steps { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line) }
@@ -552,27 +588,39 @@ input[type="search"]::-webkit-search-cancel-button { filter: invert(1) }
 }
 .verdict-hero::before {
   content: ""; position: absolute; inset: 0; z-index: -3;
-  background: radial-gradient(48% 62% at 72% 42%, rgb(var(--sample) / 0.26), transparent 72%);
+  background: radial-gradient(48% 62% at 72% 42%, rgb(var(--sample) / 0.4), transparent 72%);
 }
 .orb-stage { position: absolute; inset: 0; z-index: -2; display: grid; place-items: center end; padding-right: clamp(0px, 8vw, 160px) }
 .orb {
   position: relative; width: min(54vmin, 560px); aspect-ratio: 1; border-radius: 50%; translate: 0 -8%;
   background:
-    radial-gradient(circle at 32% 28%, color-mix(in srgb, rgb(var(--sample)) 52%, white) 0%, rgb(var(--sample)) 28%, color-mix(in srgb, rgb(var(--sample)) 42%, black) 70%, #000 100%);
-  animation: orb-in 1.4s var(--ease) both;
+    radial-gradient(circle at var(--hx) var(--hy), color-mix(in srgb, rgb(var(--sample)) 52%, white) 0%, rgb(var(--sample)) 28%, color-mix(in srgb, rgb(var(--sample)) 42%, black) 70%, #000 100%);
+  /* Leans toward the finger (useTilt) and squashes while pressed; springs in, then breathes. */
+  transform: translate(var(--mx, 0px), var(--my, 0px)) scale(var(--squash, 1));
+  transition: transform 0.6s var(--spring), --hx 0.5s var(--ease), --hy 0.5s var(--ease);
+  animation: orb-in 1.3s var(--spring) both, orb-breathe 6s ease-in-out 1.3s infinite;
 }
+.orb.pressed { --squash: 0.92; transition-duration: 0.15s, 0.5s, 0.5s }
 .orb::before {
   content: ""; position: absolute; inset: -34%; z-index: -1; border-radius: 50%;
-  background: radial-gradient(circle, rgb(var(--sample) / 0.42) 0%, rgb(var(--sample) / 0.08) 45%, transparent 66%);
+  background: radial-gradient(circle, rgb(var(--sample) / 0.6) 0%, rgb(var(--sample) / 0.14) 45%, transparent 66%);
 }
+@property --hx { syntax: '<percentage>'; inherits: false; initial-value: 32% }
+@property --hy { syntax: '<percentage>'; inherits: false; initial-value: 28% }
+@keyframes orb-breathe { 50% { scale: 1.035 } }
 .orb::after { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset -26px -18px 60px rgba(0, 0, 0, 0.7), inset 6px 4px 18px rgba(255, 255, 255, 0.14) }
 .orb-ring { position: absolute; inset: -7%; border-radius: 50%; border: 1.5px dashed var(--inc); animation: spin 90s linear infinite }
-@keyframes orb-in { from { opacity: 0; transform: scale(0.92) } }
+@keyframes orb-in { from { opacity: 0; scale: 0.5 } }
 
 .verdict-copy { position: relative }
 .verdict { display: flex; align-items: center; gap: 20px }
 .verdict > svg { flex: none }
-.verdict-word { font-size: clamp(2rem, 10vw, 8rem); font-weight: 700; line-height: 0.88; letter-spacing: var(--tr-head) }
+.verdict-word {
+  font-size: clamp(2rem, 10vw, 8rem); font-weight: 700; line-height: 0.88; letter-spacing: var(--tr-head);
+  text-shadow: 0 0 48px color-mix(in srgb, currentColor 50%, transparent); transform-origin: left center;
+  animation: pop 0.9s var(--spring) 0.18s both;
+}
+.verdict > svg { animation: pop 0.8s var(--spring) 0.06s both }
 .verdict-word-sm { font-size: clamp(2.25rem, 4vw, 3rem); line-height: 1 }
 .verdict-sub { margin-top: 22px; color: var(--text-2); font-size: 14px; font-weight: 600; letter-spacing: var(--tr); text-transform: uppercase }
 .verdict-sample { display: inline-flex; align-items: center; gap: 10px; margin-top: 14px; color: var(--text-3); font-size: 11.5px; font-weight: 600; letter-spacing: var(--tr-wide); text-transform: uppercase }
@@ -597,9 +645,10 @@ input[type="search"]::-webkit-search-cancel-button { filter: invert(1) }
 .rec-list > li { border-bottom: 1px solid var(--line) }
 .rec {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto; align-items: center; gap: 20px;
-  padding: 18px 8px; color: var(--text); text-decoration: none; transition: background-color 0.25s;
+  padding: 18px 8px; color: var(--text); text-decoration: none; transition: background-color 0.25s, scale 0.45s var(--spring);
 }
-a.rec:hover { background: rgba(240, 240, 250, 0.035) }
+a.rec:hover { background: rgba(240, 240, 250, 0.045) }
+a.rec:active { scale: 0.975; transition-duration: 0.25s, 0.1s }
 .rec-go { color: var(--text-3); transition: transform 0.35s var(--ease), color 0.2s }
 a.rec:hover .rec-go { transform: translateX(4px); color: var(--text) }
 .rec-static { grid-template-columns: auto minmax(0, 1fr) auto auto }
@@ -761,7 +810,10 @@ a.rec:hover .rec-go { transform: translateX(4px); color: var(--text) }
     color: var(--text-3); text-decoration: none; text-align: center; font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase;
   }
   .tabbar a.active { color: var(--text) }
-  .tabbar a.active::before { content: ""; position: absolute; top: -1px; left: 26%; right: 26%; height: 2px; background: var(--spectral) }
+  .tabbar a.active::before { content: ""; position: absolute; top: -1px; left: 26%; right: 26%; height: 2px; border-radius: 2px; background: var(--reaction); animation: grow 0.5s var(--spring) both }
+  .tabbar a svg { transition: scale 0.45s var(--spring) }
+  .tabbar a.active svg { scale: 1.14 }
+  .tabbar a:active svg { scale: 0.8; transition-duration: 0.1s }
 
   .page { padding-bottom: calc(112px + env(safe-area-inset-bottom)) }
   .page-body { padding-top: 36px }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { db, type EvidenceRecord } from '../db/db'
 import { runPipeline, type PipelineOutcome } from '../pipeline'
@@ -9,6 +9,7 @@ import { useI18n } from '../i18n'
 import { Icon } from '../components/Icon'
 import { CustodyChain, Notice, Swatch } from '../components/ui'
 import { MatchList } from '../components/testing'
+import { useTilt } from '../components/motion'
 import { getReference, kitById, useReference } from '../reference'
 
 export default function ResultPage() {
@@ -20,6 +21,9 @@ export default function ResultPage() {
   const [record, setRecord] = useState<EvidenceRecord | null>(null)
   const [stage, setStage] = useState<'processing' | 'signing'>('processing')
   const [error, setError] = useState<string | null>(null)
+  const heroRef = useRef<HTMLElement>(null)
+  const orbRef = useRef<HTMLDivElement>(null)
+  useTilt(heroRef, orbRef, Boolean(outcome && record))
 
   useEffect(() => {
     let cancelled = false
@@ -91,9 +95,9 @@ export default function ResultPage() {
 
   return (
     <div className="page result">
-      <section className={`verdict-hero verdict-${c}`} style={{ ['--sample' as string]: rgb.join(' ') }}>
+      <section ref={heroRef} className={`verdict-hero verdict-${c}`} style={{ ['--sample' as string]: rgb.join(' ') }}>
         <div className="orb-stage" aria-hidden="true">
-          <div className="orb">{c === 'inconclusive' && <span className="orb-ring" />}</div>
+          <div ref={orbRef} className="orb">{c === 'inconclusive' && <span className="orb-ring" />}</div>
         </div>
         <div className="wrap verdict-copy">
           <div className="verdict rise">

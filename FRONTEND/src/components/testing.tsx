@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { useI18n } from '../i18n'
 import { useReference } from '../reference'
 import { MATCH_MAX, type Identification } from '../pipeline/identify'
@@ -58,10 +58,11 @@ export function MatchList({ result, limit = 6 }: { result: Identification; limit
   return (
     <figure className="matches">
       <ol>
-        {result.ranked.slice(0, limit).map(c => {
+        {result.ranked.slice(0, limit).map((c, n) => {
           const inWindow = c.deltaE <= cutoff
           return (
-            <li key={c.substance} className={`m-row${inWindow ? ' m-cand' : ''} m-${c.group}`}>
+            <li key={c.substance} className={`m-row${inWindow ? ' m-cand' : ''} m-${c.group}`}
+                style={{ '--n': n, '--ref': c.srgb.join(' ') } as CSSProperties}>
               <Swatch rgb={c.srgb} size={24} label={c.colourName} />
               <span className="m-name">
                 <b>{c.name}</b>
