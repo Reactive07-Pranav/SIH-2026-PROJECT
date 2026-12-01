@@ -1,0 +1,39 @@
+# NIJ Standard-0604.01 Table 2 "Drug detection limits" (p. 10). Smallest mass (µg) giving 5/5 colour changes, x10.
+# Solvent CHCl3 except A.8 (methanol).
+reagent,analyte,limit_ug
+A.1,Cocaine HCl,60
+A.1,Methadone HCl,250
+A.2,Amobarbital,25
+A.2,Pentobarbital,10
+A.2,Phenobarbital,15
+A.2,Secobarbital,25
+A.3,THC,5
+A.4,d-Amphetamine HCl,20
+A.4,d-Methamphetamine HCl,100
+A.4,Codeine,20
+A.4,Diacetylmorphine HCl,20
+A.4,Morphine monohydrate,5
+A.5,d-Amphetamine HCl,10
+A.5,Codeine,1
+A.5,Diacetylmorphine HCl,10
+A.5,LSD,5
+A.5,Mescaline HCl,10
+A.5,Methadone HCl,20
+A.5,d-Methamphetamine HCl,5
+A.5,Morphine monohydrate,5
+A.6,Mescaline HCl,1
+A.7,LSD,6
+A.8,Morphine monohydrate,200
+A.9,Codeine,50
+A.9,Diacetylmorphine HCl,200
+A.9,LSD,50
+A.9,Mescaline HCl,100
+A.9,Morphine monohydrate,25
+A.10,Codeine,25
+A.10,Diacetylmorphine HCl,200
+A.10,LSD,50
+A.10,Mescaline HCl,50
+A.10,Morphine monohydrate,50
+A.11,Phenobarbital,1000
+A.12,d-Methamphetamine HCl,10
+A.12,Methylphenidate HCl,300

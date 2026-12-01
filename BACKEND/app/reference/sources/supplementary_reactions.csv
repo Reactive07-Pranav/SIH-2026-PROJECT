@@ -1,0 +1,19 @@
+# Reactions the NIJ table does not list, from English Wikipedia reagent articles (read 2026-12-01).
+# Only rows whose colour text is itself an ISCC-NBS colour name are taken as colours ("descriptive" evidence: a named
+# category, not a measured Munsell chip). Rows saying the reagent does NOT react are kept as no_reaction=1: they are
+# shown as "not detected by this reagent" and never used for matching.
+# mapped_from: where the source wording was translated to an ISCC-NBS name, the source wording.
+reagent,analyte,colour,step,no_reaction,source,mapped_from
+A.5,MDMA HCl,Dark purple,1,0,https://en.wikipedia.org/wiki/Marquis_reagent,"""Dark purple – black"""
+A.5,MDMA HCl,Black,2,0,https://en.wikipedia.org/wiki/Marquis_reagent,"""Dark purple – black"""
+A.5,MDEA,Dark purple,1,0,https://en.wikipedia.org/wiki/Marquis_reagent,"""Dark purple – black"""
+A.5,MDEA,Black,2,0,https://en.wikipedia.org/wiki/Marquis_reagent,"""Dark purple – black"""
+A.5,Dextromethorphan,Medium gray,1,0,https://en.wikipedia.org/wiki/Marquis_reagent,"""gray to black"""
+A.5,Dextromethorphan,Black,2,0,https://en.wikipedia.org/wiki/Marquis_reagent,"""gray to black"""
+A.5,Cocaine HCl,,1,1,https://en.wikipedia.org/wiki/Marquis_reagent,"""Transparent, no change"""
+A.4,MDMA HCl,Bluish black,1,0,https://en.wikipedia.org/wiki/Mandelin_reagent,
+A.4,Ketamine,Deep reddish orange,1,0,https://en.wikipedia.org/wiki/Mandelin_reagent,
+A.9,MDMA HCl,Black,1,0,https://en.wikipedia.org/wiki/Froehde_reagent,
+A.9,Acetaminophen,Pale blue,1,0,https://en.wikipedia.org/wiki/Froehde_reagent,
+A.1,Lidocaine,Strong greenish blue,1,0,https://en.wikipedia.org/wiki/Cobalt(II)_thiocyanate,"""Diphenhydramine and lidocaine also give blue organic layers"" (mapped to the cocaine colour)"
+A.1,Diphenhydramine,Strong greenish blue,1,0,https://en.wikipedia.org/wiki/Cobalt(II)_thiocyanate,"""Diphenhydramine and lidocaine also give blue organic layers"" (mapped to the cocaine colour)"

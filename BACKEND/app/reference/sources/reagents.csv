@@ -1,0 +1,18 @@
+# Reagents A.1-A.12: names and preparation from NIJ Standard-0604.01 Appendix A (pp. 12-13).
+# blank_colour: the reagent's own appearance with no drug, only where a source states it. The colour is the ISCC-NBS
+# category used to represent it; blank_source gives the quote. Empty = not stated by the sources used.
+# detects: the standard's "usual kit reagent" drugs (Table 1 asterisks) plus well-known targets from the same table.
+id,nij_code,name,kind,preparation,detects,blank_colour,blank_source
+cobalt_thiocyanate,A.1,Cobalt thiocyanate (Scott),drug,"2.0 g cobalt(II) thiocyanate in 100 mL distilled water.","cocaine,methadone,procaine,propoxyphene,phencyclidine",,
+dille_koppanyi,A.2,Dille-Koppanyi (modified),drug,"A: 0.1 g cobalt(II) acetate dihydrate + 0.2 mL glacial acetic acid in 100 mL methanol. B: 5 mL isopropylamine in 95 mL methanol. 2 vol A, then 1 vol B.","barbiturates",,
+duquenois_levine,A.3,Duquenois-Levine (modified),drug,"A: 2.5 mL acetaldehyde + 2.0 g vanillin in 100 mL 95% ethanol. B: conc. HCl. C: chloroform. Read the chloroform layer.","cannabis (THC)",,
+mandelin,A.4,Mandelin,drug,"1.0 g ammonium vanadate in 100 mL conc. sulfuric acid.","amphetamines,cocaine,opiates,mescaline",,
+marquis,A.5,Marquis,drug,"5 mL 40% formaldehyde with 100 mL conc. sulfuric acid.","opiates,amphetamines,MDA/MDMA,mescaline",white,"Wikipedia, Marquis reagent: ""initially clear and colorless"" (seen on a white spot plate)"
+nitric_acid,A.6,Nitric acid,drug,"Concentrated nitric acid.","opiates,mescaline",,
+p_dmab,A.7,p-DMAB (Ehrlich),drug,"2.0 g p-dimethylaminobenzaldehyde in 50 mL 95% ethanol + 50 mL conc. HCl.","LSD",,
+ferric_chloride,A.8,Ferric chloride,drug,"2.0 g anhydrous FeCl3 (or 3.3 g hexahydrate) in 100 mL distilled water.","morphine",,
+froehde,A.9,Froehde,drug,"0.5 g molybdic acid or sodium molybdate in 100 mL hot conc. sulfuric acid.","opiates,MDA/MDMA",,
+mecke,A.10,Mecke,drug,"1.0 g selenious acid in 100 mL conc. sulfuric acid.","opiates,MDA,mescaline",,
+zwikker,A.11,Zwikker,drug,"A: 0.5 g copper(II) sulfate pentahydrate in 100 mL water. B: 5 mL pyridine in 95 mL chloroform. 1 vol A, then 1 vol B.","barbiturates",,
+simons,A.12,Simon's,drug,"A: 1 g sodium nitroprusside in 50 mL water + 2 mL acetaldehyde. B: 2% sodium carbonate. 1 vol A, then 2 vol B.","methamphetamine,MDMA",,
+saliva_alcohol,,Saliva alcohol strip (alcohol oxidase / peroxidase / TMB),alcohol,"Wet the pad with saliva for 5 s; read at 2 min (not after 2.5 min) against the 0.00-0.30% BAC chart.","ethanol",yellowish white,"Alco-Screen package insert (Chematics): ""The test pad should be a cream color"""

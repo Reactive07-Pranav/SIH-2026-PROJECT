@@ -5,6 +5,7 @@ Every record id starts with "demo-" and its device is named "DEMO SEED (syntheti
 """
 
 import base64
+import json
 import random
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -14,6 +15,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 
 from app.database import SessionLocal
 from app.models import Device, Operator, TestRecord
+from app.reference.store import DATA_FILE
 from app.security import hash_password
 from app.signatures import canonical_json, verify_signature
 
@@ -22,7 +24,21 @@ CITIES = [
     (22.5726, 88.3639), (17.3850, 78.4867), (18.5204, 73.8567), (26.9124, 75.7873),
     (26.8467, 80.9462), (31.6340, 74.8723), (26.1445, 91.7362), (23.2599, 77.4126),
 ]
-RESULTS = [("negative", (214, 158, 46)), ("positive", (106, 44, 112)), ("inconclusive", (160, 100, 80))]
+# (kit, substance, verdict, weight): colours come from the reference dataset, so demo records look like real tests.
+RESULTS = [
+    ("marquis", "heroin", "positive", 3), ("simons", "methamphetamine", "positive", 2),
+    ("duquenois_levine", "thc", "positive", 3), ("mandelin", "cocaine", "positive", 1),
+    ("marquis", "blank", "negative", 5), ("saliva_alcohol", "bac_008", "positive", 2),
+    ("saliva_alcohol", "bac_000", "negative", 3), ("cobalt_thiocyanate", "cocaine", "inconclusive", 1),
+]
+
+
+def _reference_rgb() -> dict[tuple[str, str], list[int]]:
+    data = json.loads(DATA_FILE.read_text(encoding="utf-8"))
+    out: dict[tuple[str, str], list[int]] = {}
+    for r in sorted(data["reactions"], key=lambda r: -r["step"]):  # final colour of a sequence wins
+        out[(r["kit"], r["substance"])] = r["srgb"]
+    return out
 
 
 DEMO_OPERATORS = [
@@ -44,6 +60,7 @@ def seed_demo() -> int:
             return 0
         rng = random.Random(2026)
         now = datetime.now(timezone.utc)
+        colours = _reference_rgb()
         rows = 0
         for operator_id in ("OP001", "OP002"):
             key = ec.generate_private_key(ec.SECP256R1())
@@ -54,7 +71,8 @@ def seed_demo() -> int:
                             device_name="DEMO SEED (synthetic)", active=True))
             for i in range(14):
                 lat, lon = rng.choice(CITIES)
-                cls, rgb = rng.choices(RESULTS, weights=(6, 3, 1))[0]
+                kit, substance, cls, _ = rng.choices(RESULTS, weights=[w for *_, w in RESULTS])[0]
+                rgb = colours[(kit, substance)]
                 payload = {
                     "id": f"demo-{uuid.UUID(int=rng.getrandbits(128))}",
                     "timestamp": (now - timedelta(hours=rng.randint(1, 24 * 21))).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
@@ -65,8 +83,11 @@ def seed_demo() -> int:
                             "accuracy": round(rng.uniform(4, 30), 1)},
                     "imageHash": uuid.UUID(int=rng.getrandbits(128)).hex * 2,
                     "classification": cls,
-                    "deltaE": round(rng.uniform(2, 9) if cls != "inconclusive" else rng.uniform(10, 16), 2),
-                    "correctedRgb": [max(0, min(255, c + rng.randint(-12, 12))) for c in rgb],
+                    "kit": kit,
+                    "substance": substance,
+                    "calibrationError": round(rng.uniform(1.2, 3.5), 2),
+                    "deltaE": round(rng.uniform(1.5, 6) if cls != "inconclusive" else rng.uniform(4, 9), 2),
+                    "correctedRgb": [max(0, min(255, c + rng.randint(-6, 6))) for c in rgb],
                 }
                 canonical = canonical_json(payload)
                 signature = base64.b64encode(key.sign(canonical.encode(), ec.ECDSA(hashes.SHA256()))).decode()
@@ -79,6 +100,7 @@ def seed_demo() -> int:
                     longitude=payload["gps"]["lon"], operator_id=operator_id, device_id=device_id,
                     image_hash=payload["imageHash"], classification=payload["classification"],
                     delta_e=payload["deltaE"], corrected_rgb=",".join(map(str, payload["correctedRgb"])),
+                    kit=kit, substance=substance, calibration_error=payload["calibrationError"],
                     signature=signature, payload_canonical=canonical,
                     signature_valid=1 if verify_signature(canonical, signature, public_key) else 0,
                 ))

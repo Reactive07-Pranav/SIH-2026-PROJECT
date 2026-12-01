@@ -66,6 +66,9 @@ def _format(row: TestRecord) -> dict:
         "signature": row.signature,
         "signatureValid": row.signature_valid == 1,
         "signatureStatus": _signature_status(row),
+        "kit": row.kit,
+        "substance": row.substance,
+        "calibrationError": row.calibration_error,
         "gps": {"lat": row.latitude, "lon": row.longitude} if row.latitude is not None and row.longitude is not None else None,
         "receivedAt": row.received_at.isoformat() + "Z",
     }
@@ -108,7 +111,7 @@ def submit_record(
         raise HTTPException(status_code=403, detail="Operator ID in record does not match authenticated operator")
 
     # Postgres enforces VARCHAR lengths (SQLite does not): reject instead of failing the insert with a 500.
-    for field, limit in (("deviceId", 128), ("imageHash", 128), ("timestamp", 64)):
+    for field, limit in (("deviceId", 128), ("imageHash", 128), ("timestamp", 64), ("kit", 64), ("substance", 64)):
         if len(str(data.get(field) or "")) > limit:
             raise HTTPException(status_code=400, detail=f"{field} must be at most {limit} characters")
 
@@ -120,6 +123,8 @@ def submit_record(
     rgb = data.get("correctedRgb")
     try:
         delta_e = float(data.get("deltaE") or 0)
+        calibration_error = data.get("calibrationError")
+        calibration_error = float(calibration_error) if calibration_error is not None else None
         latitude = data.get("latitude", gps.get("lat"))
         longitude = data.get("longitude", gps.get("lon"))
         latitude = float(latitude) if latitude is not None else None
@@ -127,7 +132,7 @@ def submit_record(
         if isinstance(rgb, (list, tuple)):
             rgb = ",".join(str(int(v)) for v in rgb)
     except (TypeError, ValueError) as exc:
-        raise HTTPException(status_code=400, detail="deltaE, gps and correctedRgb must be numeric") from exc
+        raise HTTPException(status_code=400, detail="deltaE, calibrationError, gps and correctedRgb must be numeric") from exc
 
     row = TestRecord(
         id=record_id,
@@ -142,6 +147,9 @@ def submit_record(
         corrected_rgb=str(rgb or ""),
         signature=signature,
         payload_canonical=canonical,
+        kit=str(data["kit"]) if data.get("kit") else None,
+        substance=str(data["substance"]) if data.get("substance") else None,
+        calibration_error=calibration_error,
     )
     row.signature_valid = _check_signature(db, row)
     db.add(row)

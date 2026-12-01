@@ -21,6 +21,10 @@ def init_db() -> None:
     wait_for_database()
     Base.metadata.create_all(bind=engine)
     add_missing_columns()
+    from app.database import SessionLocal
+    from app.reference.store import seed_reference
+    with SessionLocal() as db:
+        seed_reference(db)  # colour reference data -> database (no-op when already at this version)
     if SEED_DEMO:
         from app.demo import seed_demo
         seed_demo()

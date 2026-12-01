@@ -1,6 +1,9 @@
 import { solveLinear } from './linalg'
 import type { Point } from '../db/db'
 
+/** Minimal image shape the pipeline needs: the browser's ImageData, or a plain object in tests. */
+export interface Img { width: number; height: number; data: Uint8ClampedArray | Uint8Array }
+
 /** Homography mapping points in `from` → points in `to` (4 correspondences, h₃₃ = 1). */
 export function computeHomography(from: Point[], to: Point[]): number[] {
   if (from.length !== 4 || to.length !== 4) throw new Error('Need exactly 4 point pairs')
@@ -24,25 +27,7 @@ export function applyHomography(H: number[], p: Point): Point {
   }
 }
 
-/** Warp the quad `srcCorners` out of `img` into a dstW×dstH rectangle. */
-export function warpQuad(img: ImageData, srcCorners: Point[], dstW: number, dstH: number): ImageData {
-  const dstRect: Point[] = [
-    { x: 0, y: 0 }, { x: dstW, y: 0 }, { x: dstW, y: dstH }, { x: 0, y: dstH }
-  ]
-  const H = computeHomography(dstRect, srcCorners) // dst pixel → src pixel
-  const out = new ImageData(dstW, dstH)
-  for (let y = 0; y < dstH; y++) {
-    for (let x = 0; x < dstW; x++) {
-      const s = applyHomography(H, { x: x + 0.5, y: y + 0.5 })
-      const [r, g, b] = sampleBilinear(img, s.x, s.y)
-      const i = (y * dstW + x) * 4
-      out.data[i] = r; out.data[i + 1] = g; out.data[i + 2] = b; out.data[i + 3] = 255
-    }
-  }
-  return out
-}
-
-export function sampleBilinear(img: ImageData, x: number, y: number): [number, number, number] {
+export function sampleBilinear(img: Img, x: number, y: number): [number, number, number] {
   const W = img.width, H = img.height, d = img.data
   const x0 = Math.max(0, Math.min(W - 1, Math.floor(x)))
   const y0 = Math.max(0, Math.min(H - 1, Math.floor(y)))
@@ -54,5 +39,5 @@ export function sampleBilinear(img: ImageData, x: number, y: number): [number, n
     const v01 = d[idx(x0, y1) + c], v11 = d[idx(x1, y1) + c]
     return (v00 * (1 - fx) + v10 * fx) * (1 - fy) + (v01 * (1 - fx) + v11 * fx) * fy
   }
-  return [Math.round(mix(0)), Math.round(mix(1)), Math.round(mix(2))]
+  return [mix(0), mix(1), mix(2)]
 }

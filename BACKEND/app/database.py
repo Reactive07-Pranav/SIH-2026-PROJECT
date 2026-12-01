@@ -29,9 +29,23 @@ def get_db():
 def add_missing_columns() -> None:
     """create_all() never alters existing tables; add columns introduced after first deploy."""
     columns = {c["name"] for c in inspect(engine).get_columns("test_records")}
-    if "payload_canonical" not in columns:
-        with engine.begin() as conn:
-            conn.exec_driver_sql("ALTER TABLE test_records ADD COLUMN payload_canonical TEXT DEFAULT ''")
+    added = {
+        "payload_canonical": "TEXT DEFAULT ''",
+        "kit": "VARCHAR(64)",
+        "substance": "VARCHAR(64)",
+        "calibration_error": "FLOAT",
+    }
+    with engine.begin() as conn:
+        for name, ddl in added.items():
+            if name not in columns:
+                conn.exec_driver_sql(f"ALTER TABLE test_records ADD COLUMN {name} {ddl}")
+
+
+def database_info() -> dict:
+    """Which database this process is connected to, without credentials."""
+    url = engine.url
+    return {"dialect": url.get_backend_name(), "driver": url.get_driver_name(),
+            "host": url.host, "database": (url.database or "").replace("\\", "/").split("/")[-1]}
 
 
 def wait_for_database(attempts: int = 30, delay: float = 1.0) -> None:

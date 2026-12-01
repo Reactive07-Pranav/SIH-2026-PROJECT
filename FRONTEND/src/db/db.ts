@@ -13,8 +13,12 @@ export interface EvidenceRecord {
   gps: { lat: number; lon: number; accuracy: number } | null
   imageHash: string             // hex SHA-256 of JPEG bytes
   classification: Classification
-  deltaE: number
+  deltaE: number                // CIEDE2000 to the best-matching reference colour
   correctedRgb: [number, number, number]
+  kit?: string                  // reagent kit id (reference data)
+  substance?: string            // best-matching substance id
+  calibrationError?: number     // chart fit, leave-one-out mean CIEDE2000
+  refVersion?: string           // reference dataset the result was read against
   payloadCanonical: string      // exact bytes that were signed
   signatureB64: string          // base64url ECDSA-P256 signature
   synced: 0 | 1
@@ -48,7 +52,8 @@ export interface MetaRow { key: string; value: string }
 export interface DraftRow {
   id: string                    // 'latest'
   blob: Blob
-  corners: Point[] | null       // 4 card corners + strip pad center (5 taps)
+  corners: Point[] | null       // 4 chart corners + test colour centre (5 taps)
+  kit?: string                  // reagent kit chosen on the capture screen
   width: number
   height: number
   savedAt: string

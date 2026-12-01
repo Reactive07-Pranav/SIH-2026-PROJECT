@@ -100,6 +100,14 @@ def test_signed_record_verifies_and_tamper_is_caught(client):
     assert res.json()["signatureStatus"] == "invalid"
 
 
+def test_record_keeps_kit_substance_and_calibration(client):
+    headers = login(client, "OP001", "test123")
+    rec = payload("OP001", "dev-kit", kit="simons", substance="methamphetamine", calibrationError=2.4)
+    assert client.post("/api/records", json={"record": rec}, headers=headers).status_code == 200
+    row = next(r for r in client.get("/api/records", headers=headers).json()["content"] if r["id"] == rec["id"])
+    assert (row["kit"], row["substance"], row["calibrationError"]) == ("simons", "methamphetamine", 2.4)
+
+
 def test_flat_der_signed_record_from_mobile_client(client):
     headers = login(client, "OP001", "test123")
     key, device_id = make_device(client, headers)

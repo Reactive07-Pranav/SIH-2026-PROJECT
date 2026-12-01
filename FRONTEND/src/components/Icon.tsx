@@ -35,20 +35,19 @@ export type IconName = keyof typeof paths
 export function Icon({ name, size = 18, ...rest }: { name: IconName; size?: number } & SVGProps<SVGSVGElement>) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
-         strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false" {...rest}>
+         strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false" {...rest}>
       {paths[name]}
     </svg>
   )
 }
 
-/** Brand mark: the L of a forensic photo scale with a sample point. */
+/** Brand mark: the L of a forensic photo scale, with the sample rising over it like a body over a horizon. */
 export function BrandMark({ size = 28 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-      <rect width="32" height="32" rx="7" fill="var(--accent)" />
-      <path d="M8 7v17h17" fill="none" stroke="var(--on-accent)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M8 11h2.5M8 15h3.5M8 19h2.5M12 24v-2.5M16 24v-3.5M20 24v-2.5" stroke="var(--on-accent)" strokeWidth="1.8" strokeLinecap="round" />
-      <circle cx="19" cy="13" r="3.4" fill="var(--on-accent)" />
+    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" focusable="false" className="brand-mark">
+      <path d="M5 4v23h23" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="square" />
+      <path d="M5 9h2.6M5 14h4M5 19h2.6M10 27v-2.6M15 27v-4M20 27v-2.6" stroke="currentColor" strokeWidth="1.4" />
+      <circle cx="19.5" cy="12.5" r="4.6" fill="currentColor" />
     </svg>
   )
 }
