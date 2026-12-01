@@ -1,0 +1,2 @@
+# Python dependencies for the Vercel function in api/index.py (Vercel installs from the repository root).
+-r BACKEND/requirements.txt

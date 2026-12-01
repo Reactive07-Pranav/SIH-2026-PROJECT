@@ -4,5 +4,16 @@
   "installCommand": "npm ci --prefix FRONTEND",
   "buildCommand": "npm run build --prefix FRONTEND",
   "outputDirectory": "FRONTEND/dist",
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  "regions": ["sin1"],
+  "functions": {
+    "api/index.py": {
+      "includeFiles": "BACKEND/app/**",
+      "excludeFiles": "FRONTEND/**",
+      "maxDuration": 30
+    }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
 }

@@ -2,19 +2,27 @@ import time
 
 from sqlalchemy import create_engine, inspect
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
+from sqlalchemy.pool import NullPool
 
-from app.config import DATABASE_URL
+from app.config import DATABASE_URL, ON_VERCEL
 
 
 class Base(DeclarativeBase):
     pass
 
 
-connect_args = {}
+engine_options: dict = {"pool_pre_ping": True}
 if DATABASE_URL.startswith("sqlite"):
-    connect_args = {"check_same_thread": False}
+    engine_options["connect_args"] = {"check_same_thread": False}
+else:
+    # Connection poolers (Neon, Supabase, PgBouncer in transaction mode) cannot keep server-side prepared
+    # statements between transactions; psycopg would otherwise prepare repeated queries automatically.
+    engine_options["connect_args"] = {"prepare_threshold": None}
+if ON_VERCEL:
+    # A serverless instance can be frozen between requests: hold no idle connections, let the pooler pool.
+    engine_options["poolclass"] = NullPool
 
-engine = create_engine(DATABASE_URL, connect_args=connect_args, pool_pre_ping=True)
+engine = create_engine(DATABASE_URL, **engine_options)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 

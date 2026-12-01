@@ -31,6 +31,25 @@ interface HistoryItem {
   created_at: string
 }
 
+/**
+ * Phone photos can be larger than a serverless request may carry (4.5 MB on Vercel). The quick scan reads the median
+ * of the centre, so a 1600 px JPEG gives the same answer: shrink anything larger before sending it.
+ */
+async function shrinkForUpload(file: File, maxSide = 1600, maxBytes = 1.5 * 1024 * 1024): Promise<Blob> {
+  try {
+    const img = await createImageBitmap(file)
+    const scale = Math.min(1, maxSide / Math.max(img.width, img.height))
+    if (scale === 1 && file.size <= maxBytes) { img.close(); return file }
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.round(img.width * scale); canvas.height = Math.round(img.height * scale)
+    canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height)
+    img.close()
+    return await new Promise<Blob>((resolve) => canvas.toBlob(b => resolve(b ?? file), 'image/jpeg', 0.9))
+  } catch {
+    return file   // an image the browser cannot decode: let the server answer for it
+  }
+}
+
 export default function ScanPage() {
   const { t, fmtDate } = useI18n()
   const { data: ref } = useReference()
@@ -69,7 +88,8 @@ export default function ScanPage() {
     setBusy(true); setError(null)
     try {
       const form = new FormData()
-      form.append('file', file)
+      const upload = await shrinkForUpload(file)
+      form.append('file', upload, upload === file ? file.name : file.name.replace(/\.\w+$/, '') + '.jpg')
       form.append('kit', kit)
       const { data } = await api.post<ScanResult>('/api/scan', form)
       setResult(data)

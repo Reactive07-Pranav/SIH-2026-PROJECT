@@ -1,8 +1,8 @@
 # Field Evidence Logger
 
-**Live demo:** https://sih-2026-project-brown.vercel.app · API: https://sih-evidence-api.onrender.com/api/health
+**Live demo:** https://sih-2026-project-brown.vercel.app · API: https://sih-2026-project-brown.vercel.app/api/health
 
-> Demo logins: `admin` / `admin123` (supervisor), `OP001` / `test123` (officer). The free API sleeps when idle; the first request can take up to a minute.
+> Demo logins: `admin` / `admin123` (supervisor), `OP001` / `test123` (officer). Web app and API both run on Vercel, with a Neon Postgres database.
 
 Smart India Hackathon 2026. A field officer photographs a presumptive test (a drug reagent or a saliva alcohol strip) next to a ColorChecker 24 chart. The app colour-corrects the photo, matches the reaction colour against published reference colours for that kit (positive / negative / inconclusive, with the likely substance), and **signs the record on the device** before it leaves the phone. Supervisors see every synced record on a map and can prove any record is untampered.
 
@@ -15,9 +15,11 @@ Smart India Hackathon 2026. A field officer photographs a presumptive test (a dr
 ## Layout
 
 ```
-render.yaml         Render Blueprint: the API web service + Postgres
-vercel.json         Vercel: static build of FRONTEND
-BACKEND/            FastAPI + SQLAlchemy API (SQLite locally, Postgres on Render / Docker)
+vercel.json         Vercel: builds FRONTEND, routes /api/* to the Python function, region sin1
+api/index.py        Vercel Python function: the FastAPI app from BACKEND/app
+requirements.txt    that function's packages (includes BACKEND/requirements.txt)
+render.yaml         optional: Render Blueprint (API + Postgres) for hosting the API on Render instead
+BACKEND/            FastAPI + SQLAlchemy API (SQLite locally, Postgres on Vercel / Docker)
   app/              main, config, models, security (JWT), signatures (ECDSA), predict (quick scan), demo (seed data)
   app/reference/    colour maths, identify(), database seeding; sources/ holds the transcribed source tables (CSV)
   app/routers/      auth, records, operators, scan, history, health, reference
@@ -110,11 +112,11 @@ npm run validate                 # pipeline on synthetic photos: 170 reference c
 
 This shows that calibration removes lighting error. It is not a field accuracy figure: real reagents, pads and cameras vary more than a simulation.
 
-## Deploy: backend on Render, frontend on Vercel
+## Deploy: everything on Vercel
 
 Step-by-step guide with every setting, checks and troubleshooting: **[DEPLOY.md](DEPLOY.md)**.
 
-In short: Render → **New → Blueprint** → this repo → **Apply** (`render.yaml` creates the API + Postgres). Then Vercel → import this repo, set `VITE_API_URL` to the Render URL → **Deploy**.
+In short: import this repo into Vercel. In **Storage**, add a **Neon** Postgres database (region Singapore) and connect it, which sets `DATABASE_URL`. Set `SEED_DEMO=1` for the demo accounts and, ideally, `JWT_SECRET`. Leave `VITE_API_URL` unset, then **Deploy**. The web app and the API (`api/index.py`, the FastAPI app as a Python function) share one domain, so there is no CORS to configure.
 
 ## Docker (Postgres + both apps)
 
@@ -186,7 +188,7 @@ This writes `BACKEND/app/reference/reference_data.json` and `FRONTEND/src/refere
 
 ## Database
 
-`DATABASE_URL` selects the database: SQLite (`sqlite:///./drugdb.sqlite`) when unset, Postgres for `postgresql://…` (or Render's `postgres://…`). On start the API creates missing tables, adds new columns to an existing `test_records` table, and seeds the reference tables (`reagent_kits`, `substances`, `reference_colours`, `reference_not_detected`, `calibration_patches`, `colour_names`, `reference_sources`, `reference_meta`) when their version changes.
+`DATABASE_URL` (or `POSTGRES_URL`, as Vercel's Postgres integrations name it) selects the database: SQLite (`sqlite:///./drugdb.sqlite`) when unset, Postgres for `postgresql://…` (or `postgres://…`). On Vercel it is required, because a serverless disk does not keep files. On start the API creates missing tables, adds new columns to an existing `test_records` table, and seeds the reference tables (`reagent_kits`, `substances`, `reference_colours`, `reference_not_detected`, `calibration_patches`, `colour_names`, `reference_sources`, `reference_meta`) when their version changes.
 
 `/api/health` shows what it is connected to, without credentials:
 
