@@ -196,6 +196,9 @@ button { -webkit-tap-highlight-color: transparent }
 .toast-ok > svg { color: var(--ok) }
 .toast-warn > svg { color: var(--inc) }
 .toast-error > svg { color: var(--pos) }
+/* New version deployed: top of the screen, clear of the sync toast and the phone tab bar. */
+.toast.toast-update { top: calc(var(--nav-h) + 14px); bottom: auto; border-color: var(--reagent-m); box-shadow: 0 0 32px -10px var(--reagent-m); animation: rise 0.8s var(--spring) both }
+.toast-update > svg { color: var(--reagent-m) }
 
 /* ── Controls ───────────────────────────────────────────────────────────── */
 

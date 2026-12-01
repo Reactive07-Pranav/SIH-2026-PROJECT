@@ -16,7 +16,10 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       VitePWA({
-        registerType: 'autoUpdate',
+        // A new version waits until the user taps Reload (UpdatePrompt): never swapped mid-capture, and the old page
+        // keeps its own cached chunks until then.
+        registerType: 'prompt',
+        injectRegister: false,
         includeAssets: ['favicon.svg', 'icons/icon.svg'],
         manifest: {
           name: 'Field Evidence Logger',

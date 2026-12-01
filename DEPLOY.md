@@ -89,4 +89,4 @@ If you named the Vercel project something other than `sih-2026-project`, edit `C
 | `/api/health` shows a `JWT_SECRET` warning | the secret is empty | Render → Environment → set `JWT_SECRET` to a long random string |
 | `/api/health` shows `"dialect":"sqlite"` on Render | `DATABASE_URL` is not set on the service | copy the *Internal Database URL* from `sih-evidence-db`, set it as `DATABASE_URL` in the service's Environment, and save (Render redeploys) |
 | Everyone signed out after a Render redeploy | expected if `JWT_SECRET` changed | sign in again |
-| Old UI still showing after a deploy | the PWA service worker is serving the cached app | reload twice, or close and reopen the tab |
+| Old UI still showing after a deploy | the app runs offline from a cached copy until the new version is switched in | the app shows *A new version of the app is ready* within an hour, or when it is brought back to the foreground: tap **Reload**. Copies installed before this prompt existed (December 2026) need one last switch by hand: close every tab of the site, or press Ctrl+Shift+R |

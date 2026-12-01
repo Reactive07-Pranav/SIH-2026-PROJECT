@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { useAuth } from './auth/AuthContext'
 import { RequireAuth, RequireRole } from './components/guards'
 import AppShell from './components/AppShell'
+import UpdatePrompt from './components/UpdatePrompt'
 import LoginPage from './pages/LoginPage'
 import CapturePage from './pages/CapturePage'
 import ResultPage from './pages/ResultPage'
@@ -20,6 +21,8 @@ function HomeRedirect() {
 
 export default function App() {
   return (
+    <>
+    <UpdatePrompt />
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route element={<RequireAuth><AppShell /></RequireAuth>}>
@@ -34,5 +37,6 @@ export default function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
+    </>
   )
 }
