@@ -40,3 +40,10 @@ def test_vercel_jwt_secret_is_the_same_on_every_instance():
     assert derived == "True" and len(secret) == 64
     assert second.stdout == first.stdout          # another instance (or POSTGRES_URL) signs identically
     assert url not in first.stdout                 # the database URL itself is never the key
+
+
+def test_root_requirements_match_backend():
+    """Vercel installs the function's packages from the root file, which cannot include the backend's."""
+    def pins(path: Path) -> list[str]:
+        return sorted(line.strip() for line in path.read_text().splitlines() if line.strip() and not line.startswith("#"))
+    assert pins(ROOT / "requirements.txt") == pins(BACKEND / "requirements.txt")

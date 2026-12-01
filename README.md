@@ -17,7 +17,7 @@ Smart India Hackathon 2026. A field officer photographs a presumptive test (a dr
 ```
 vercel.json         Vercel: builds FRONTEND, routes /api/* to the Python function, region sin1
 api/index.py        Vercel Python function: the FastAPI app from BACKEND/app
-requirements.txt    that function's packages (includes BACKEND/requirements.txt)
+requirements.txt    that function's packages (a copy of BACKEND/requirements.txt, kept equal by a test)
 render.yaml         optional: Render Blueprint (API + Postgres) for hosting the API on Render instead
 BACKEND/            FastAPI + SQLAlchemy API (SQLite locally, Postgres on Vercel / Docker)
   app/              main, config, models, security (JWT), signatures (ECDSA), predict (quick scan), demo (seed data)

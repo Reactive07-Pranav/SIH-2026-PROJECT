@@ -14,7 +14,7 @@ Everything else is configured in the repo:
 | --- | --- |
 | `vercel.json` | builds `FRONTEND` into `FRONTEND/dist`; sends `/api/*` to the Python function, everything else to the app; runs functions in Singapore (`sin1`) |
 | `api/index.py` | the Vercel function: loads the FastAPI app from `BACKEND/app`, creates tables and seeds the reference colours on start |
-| `requirements.txt` | the function's Python packages (it includes `BACKEND/requirements.txt`) |
+| `requirements.txt` | the function's Python packages: a copy of `BACKEND/requirements.txt` (Vercel cannot follow `-r` includes; a test keeps them equal) |
 
 Because the web app and the API share one domain, there is no CORS to configure and no separate API URL to set.
 
