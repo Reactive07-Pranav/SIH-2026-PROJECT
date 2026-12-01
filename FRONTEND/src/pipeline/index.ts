@@ -1,7 +1,7 @@
 import type { Point } from '../db/db'
 import type { ReferenceData } from '../reference/types'
 import type { Classification } from '../config'
-import { fitChart, median, sampleChart, type ModelKind } from './chart'
+import { locateChart, median, type ModelKind } from './chart'
 import { linearToLab, linearToSrgb8, nameColour, srgb8ToLab, srgb8ToLinear, type RGB } from './colour'
 import { identify, type Identification } from './identify'
 import { sampleBilinear, type Img } from './warp'
@@ -37,7 +37,7 @@ export function runPipeline(img: Img, taps: Point[] | null, kit: string, ref: Re
 
   if (chartTaps) {
     const { rows, cols, patches } = ref.chart
-    const fit = fitChart(sampleChart(img, chartTaps, rows, cols), patches)
+    const { fit } = locateChart(img, chartTaps, rows, cols, patches)
     corrected = fit.apply(corrected)
     calibration = { model: fit.model, error: round2(fit.looError), usedPatches: fit.usedPatches, clipped: fit.clipped,
                     patchDeltas: fit.patchDeltas.map(round2) }

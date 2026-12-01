@@ -77,6 +77,37 @@ export function sampleChart(img: Img, corners: Point[], rows: number, cols: numb
   return out
 }
 
+/**
+ * Finds the chart from four rough taps. People tap the outer corners of the grid or the centres of the corner
+ * patches, and a finger is never exact, so both readings are tried with small shifts and scale changes; the placement
+ * whose fit predicts the 24 known patches best (lowest leave-one-out error) wins. A wrong placement samples gaps and
+ * neighbouring patches, which no colour model can fit, so the error separates them clearly.
+ */
+export function locateChart(img: Img, taps: Point[], rows: number, cols: number, patches: Patch[]): { fit: ChartFit; corners: Point[] } {
+  const readings = [
+    [{ x: 0, y: 0 }, { x: cols, y: 0 }, { x: cols, y: rows }, { x: 0, y: rows }],                     // outer corners
+    [{ x: 0.5, y: 0.5 }, { x: cols - 0.5, y: 0.5 }, { x: cols - 0.5, y: rows - 0.5 }, { x: 0.5, y: rows - 0.5 }], // patch centres
+  ]
+  let best: { fit: ChartFit; corners: Point[] } | null = null
+  for (const tapped of readings) {
+    const toImage = computeHomography(tapped, taps) // chart cell units -> image pixels, under this reading
+    for (const scale of [0.96, 1, 1.04]) {
+      for (const dy of [-0.2, 0, 0.2]) {
+        for (const dx of [-0.2, 0, 0.2]) {
+          const cell = (x: number, y: number) =>
+            applyHomography(toImage, { x: cols / 2 + (x - cols / 2) * scale + dx, y: rows / 2 + (y - rows / 2) * scale + dy })
+          const corners = [cell(0, 0), cell(cols, 0), cell(cols, rows), cell(0, rows)]
+          let fit: ChartFit
+          try { fit = fitChart(sampleChart(img, corners, rows, cols), patches) } catch { continue } // runs off the photo
+          if (!best || fit.looError < best.fit.looError) best = { fit, corners }
+        }
+      }
+    }
+  }
+  if (!best) throw new Error('The colour chart runs off the photo. Retake with the whole chart in view.')
+  return best
+}
+
 export function fitChart(measuredSrgb: RGB[], patches: Patch[]): ChartFit {
   // A patch is clipped when the camera saturated (or crushed) it: its value says nothing about the light.
   const clipped = patches
