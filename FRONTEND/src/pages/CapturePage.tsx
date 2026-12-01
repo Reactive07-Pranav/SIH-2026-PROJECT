@@ -5,6 +5,8 @@ import { useAuth } from '../auth/AuthContext'
 import { useI18n } from '../i18n'
 import { Icon } from '../components/Icon'
 import { Notice } from '../components/ui'
+import { KitSelect, useKit } from '../components/testing'
+import { kitById, useReference } from '../reference'
 
 type Mode = 'live' | 'annotate'
 
@@ -14,6 +16,8 @@ export default function CapturePage() {
   const { session } = useAuth()
   const { t } = useI18n()
   const nav = useNavigate()
+  const [kit, setKit] = useKit()
+  const { data: ref } = useReference()
   const videoRef = useRef<HTMLVideoElement>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
@@ -99,7 +103,7 @@ export default function CapturePage() {
     if (!still || taps.length !== 5) return
     const blob = await (await fetch(still)).blob()
     await db.drafts.put({
-      id: 'latest', blob, corners: taps,
+      id: 'latest', blob, corners: taps, kit,
       width: stillSize.w, height: stillSize.h,
       savedAt: new Date().toISOString()
     })
@@ -111,27 +115,34 @@ export default function CapturePage() {
   )
 
   return (
-    <div className="capture">
-      <header className="page-head">
-        <div>
-          <h1>{mode === 'live' ? t('capture.title') : t('capture.tapTitle')}</h1>
-          <p className="page-sub">{t('f.operator')}: <span className="mono">{session?.operatorId}</span></p>
-        </div>
-      </header>
+    <div className="page page-top capture">
+      <div className="wrap capture-grid">
+        <header className="capture-head">
+          <h1 className="rise">{mode === 'live' ? t('capture.title') : t('capture.tapTitle')}</h1>
+          <p className="page-sub rise" style={{ ['--i' as string]: 1 }}>
+            {t('f.operator')} <span className="mono">{session?.operatorId}</span>
+          </p>
+        </header>
 
-      <div className="capture-grid">
         {mode === 'live' && (
           <>
-            <div className="viewport">
-              <video ref={videoRef} playsInline muted />
-              <svg className="guides" viewBox="0 0 100 133" preserveAspectRatio="none" aria-hidden="true">
-                <rect x="14" y="10" width="72" height="46" rx="1.5" className="guide-card" />
-                <text x="50" y="7" textAnchor="middle" className="guide-text guide-text-card">{t('capture.card')}</text>
-                <rect x="34" y="78" width="32" height="34" rx="1.5" className="guide-pad" />
-                <text x="50" y="119" textAnchor="middle" className="guide-text guide-text-pad">{t('capture.pad')}</text>
-              </svg>
+            <div className="capture-stage">
+              <div className="viewport">
+                <video ref={videoRef} playsInline muted />
+                <svg className="guides" viewBox="0 0 100 133" preserveAspectRatio="none" aria-hidden="true">
+                  <rect x="14" y="10" width="72" height="46" rx="1.5" className="guide-card" />
+                  <text x="50" y="7" textAnchor="middle" className="guide-text">{t('capture.card')}</text>
+                  <rect x="34" y="78" width="32" height="34" rx="1.5" className="guide-pad" />
+                  <text x="50" y="119" textAnchor="middle" className="guide-text">{t('capture.pad')}</text>
+                </svg>
+                <span className="vf-corners" aria-hidden="true" />
+                <span className={`vf-status ${ready ? 'vf-live' : ''}`} aria-hidden="true">
+                  {ready ? t('capture.live') : err ? t('capture.noCam') : '···'}
+                </span>
+              </div>
             </div>
             <aside className="capture-side">
+              <KitSelect value={kit} onChange={setKit} />
               <p className="capture-hint">{t('capture.hint')}</p>
               <a className="print-card" href="/reference-card.svg" target="_blank" rel="noreferrer">
                 <Icon name="image" size={16} />{t('capture.printCard')}
@@ -152,22 +163,25 @@ export default function CapturePage() {
 
         {mode === 'annotate' && still && (
           <>
-            <div className="viewport viewport-tap" style={{ aspectRatio: `${stillSize.w} / ${stillSize.h}` }}>
-              <img src={still} onClick={onStageTap} alt="" draggable={false} />
-              <svg className="guides" viewBox={`0 0 ${stillSize.w} ${stillSize.h}`} preserveAspectRatio="none" aria-hidden="true">
-                {taps.length >= 2 && (
-                  <polygon points={taps.slice(0, Math.min(taps.length, 4)).map(p => `${p.x},${p.y}`).join(' ')}
-                           className="tap-quad" strokeWidth={Math.max(2, stillSize.w / 380)} />
-                )}
-              </svg>
-              {taps.map((p, i) => (
-                <span key={i} className={`tap-dot ${i === 4 ? 'tap-dot-pad' : ''}`}
-                      style={{ left: `${(p.x / stillSize.w) * 100}%`, top: `${(p.y / stillSize.h) * 100}%` }}>
-                  {i + 1}
-                </span>
-              ))}
+            <div className="capture-stage">
+              <div className="viewport viewport-tap" style={{ aspectRatio: `${stillSize.w} / ${stillSize.h}` }}>
+                <img src={still} onClick={onStageTap} alt="" draggable={false} />
+                <svg className="guides" viewBox={`0 0 ${stillSize.w} ${stillSize.h}`} preserveAspectRatio="none" aria-hidden="true">
+                  {taps.length >= 2 && (
+                    <polygon points={taps.slice(0, Math.min(taps.length, 4)).map(p => `${p.x},${p.y}`).join(' ')}
+                             className="tap-quad" strokeWidth={Math.max(2, stillSize.w / 380)} />
+                  )}
+                </svg>
+                {taps.map((p, i) => (
+                  <span key={i} className={`tap-dot ${i === 4 ? 'tap-dot-pad' : ''}`}
+                        style={{ left: `${(p.x / stillSize.w) * 100}%`, top: `${(p.y / stillSize.h) * 100}%` }}>
+                    {i + 1}
+                  </span>
+                ))}
+              </div>
             </div>
             <aside className="capture-side">
+              <p className="kit-chip"><span>{t('kit.label')}</span>{kitById(ref, kit)?.name}</p>
               <ol className="steps">
                 {TAP_KEYS.map((k, i) => (
                   <li key={k} className={i < taps.length ? 'step-done' : i === taps.length ? 'step-now' : 'step-todo'}

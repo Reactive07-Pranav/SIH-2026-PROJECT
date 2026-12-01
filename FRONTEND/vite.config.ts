@@ -22,8 +22,8 @@ export default defineConfig(({ mode }) => {
           name: 'Field Evidence Logger',
           short_name: 'EvidenceLog',
           description: 'Offline-first evidentiary logging for field drug tests',
-          theme_color: '#13120e',
-          background_color: '#13120e',
+          theme_color: '#000000',
+          background_color: '#000000',
           display: 'standalone',
           start_url: '/',
           icons: [
@@ -32,8 +32,8 @@ export default defineConfig(({ mode }) => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
-          // Only Latin + Devanagari font subsets are needed offline.
-          globIgnores: ['**/*{cyrillic,greek,vietnamese}*', '**/noto-sans-devanagari-latin*'],
+          // Only Latin + Devanagari font subsets are needed offline; test photos are downloads, not app shell.
+          globIgnores: ['**/*{cyrillic,greek,vietnamese}*', '**/noto-sans-devanagari-latin*', 'test-cards/**'],
           navigateFallback: '/index.html',
           navigateFallbackDenylist: [/^\/api\//, /^\/auth\//],
           runtimeCaching: [
@@ -43,6 +43,21 @@ export default defineConfig(({ mode }) => {
                 url.pathname.startsWith('/auth/') ||
                 (apiOrigin !== '' && url.origin === apiOrigin),
               handler: 'NetworkOnly'
+            },
+            {
+              // Barlow / JetBrains Mono: cached on first load so the PWA keeps its type offline.
+              urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/,
+              handler: 'StaleWhileRevalidate',
+              options: { cacheName: 'google-fonts-css' }
+            },
+            {
+              urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'google-fonts',
+                expiration: { maxEntries: 30, maxAgeSeconds: 60 * 60 * 24 * 365 },
+                cacheableResponse: { statuses: [0, 200] }
+              }
             },
             {
               urlPattern: /^https:\/\/tile\.openstreetmap\.org\/.*/,

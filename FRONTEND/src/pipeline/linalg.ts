@@ -28,16 +28,20 @@ export function solveLinear(Ain: number[][], bin: number[]): number[] {
   return x
 }
 
-/** Least squares: min ||M x − y||² via normal equations (MᵀM)x = Mᵀy. */
-export function leastSquares(M: number[][], y: number[]): number[] {
-  const rows = M.length, cols = M[0].length
+/**
+ * Least squares: min ||M x − y||² + ridge·||x||² via the normal equations (MᵀM + ridge·I)x = Mᵀy.
+ * A tiny ridge keeps nearly collinear colour features (e.g. √rg and √gb on a grey chart) solvable.
+ */
+export function leastSquares(M: number[][], y: number[], ridge = 0): number[] {
+  const cols = M[0].length
   const MtM: number[][] = Array.from({ length: cols }, () => new Array<number>(cols).fill(0))
   const Mty: number[] = new Array<number>(cols).fill(0)
-  for (let i = 0; i < rows; i++) {
+  for (let i = 0; i < M.length; i++) {
     for (let a = 0; a < cols; a++) {
       Mty[a] += M[i][a] * y[i]
       for (let c = 0; c < cols; c++) MtM[a][c] += M[i][a] * M[i][c]
     }
   }
+  for (let a = 0; a < cols; a++) MtM[a][a] += ridge
   return solveLinear(MtM, Mty)
 }

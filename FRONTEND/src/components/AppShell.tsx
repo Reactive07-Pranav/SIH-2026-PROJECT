@@ -1,22 +1,24 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/db'
 import { useAuth } from '../auth/AuthContext'
 import { syncPendingRecords, type SyncReport } from '../records/sync'
 import { useI18n } from '../i18n'
 import { BrandMark, Icon, type IconName } from './Icon'
-import { LangToggle, Notice, useOnline } from './ui'
+import { LangToggle, useOnline } from './ui'
 
 export default function AppShell() {
   const { session, logout } = useAuth()
   const { t } = useI18n()
   const nav = useNavigate()
+  const { pathname } = useLocation()
   const online = useOnline()
   const pending = useLiveQuery(
     () => db.records.where('synced').equals(0).filter(r => !r.syncError && r.operatorId === session?.operatorId).count(),
     [session?.operatorId], 0)
   const [busy, setBusy] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
   const [toast, setToast] = useState<{ tone: 'ok' | 'warn' | 'error'; text: string } | null>(null)
   const inFlight = useRef(false)
 
@@ -64,6 +66,15 @@ export default function AppShell() {
     return () => clearTimeout(id)
   }, [toast])
 
+  // Every page opens on its hero; the bar firms up once content scrolls under it.
+  useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 12)
+    on()
+    window.addEventListener('scroll', on, { passive: true })
+    return () => window.removeEventListener('scroll', on)
+  }, [])
+
   const items: { to: string; icon: IconName; label: string }[] = [
     { to: '/capture', icon: 'camera', label: t('nav.capture') },
     { to: '/scan', icon: 'scan', label: t('nav.scan') },
@@ -72,72 +83,63 @@ export default function AppShell() {
   ]
 
   async function signOut() { await logout(); nav('/login') }
-
-  const syncButton = (
-    <button onClick={() => void doSync()} disabled={busy || !online || pending === 0}
-            className="btn btn-secondary btn-sm sync-btn" aria-live="polite">
-      <Icon name="sync" size={15} className={busy ? 'spin' : undefined} />
-      {busy ? t('shell.syncing') : t('shell.sync')}
-    </button>
-  )
+  const syncDisabled = busy || !online || pending === 0
 
   return (
-    <div className="shell">
-      <aside className="rail" aria-label="Primary">
-        <Link to="/" className="brand">
-          <BrandMark />
-          <span>Field Evidence Logger<small>SIH 2026</small></span>
-        </Link>
-        <nav className="nav">
-          {items.map(i => (
-            <NavLink key={i.to} to={i.to}><Icon name={i.icon} />{i.label}</NavLink>
-          ))}
-        </nav>
-        <div className="rail-foot">
-          <section className="syncbox" aria-label="Sync">
-            <div className="syncbox-row">
+    <div className={`shell${session?.offline ? ' has-notice' : ''}`}>
+      <header className={`topbar${scrolled ? ' is-scrolled' : ''}`}>
+        <div className="topbar-row">
+          <Link to="/" className="brand" lang="en">
+            <BrandMark size={26} />
+            <span className="brand-word">Field Evidence Logger</span>
+          </Link>
+
+          <nav className="topnav" aria-label="Primary">
+            {items.map(i => <NavLink key={i.to} to={i.to}>{i.label}</NavLink>)}
+          </nav>
+
+          <div className="top-tools">
+            <section className="syncbox" aria-label="Sync">
               <span className={`net ${online ? 'net-on' : 'net-off'}`}>{online ? t('shell.online') : t('shell.offline')}</span>
               <span className="syncbox-count">{pending ? t('shell.pending', { n: pending }) : t('shell.allSynced')}</span>
-            </div>
-            {syncButton}
-          </section>
-          <LangToggle />
-          <div className="who">
-            <span className="who-avatar" aria-hidden="true">{(session?.displayName ?? '?').slice(0, 1)}</span>
-            <span className="who-text">
-              <b>{session?.displayName}</b>
-              <small><span className="mono">{session?.operatorId}</span> · {session && t(`role.${session.role}`)}</small>
+              <button onClick={() => void doSync()} disabled={syncDisabled} className="btn btn-sm" aria-live="polite">
+                <Icon name="sync" size={15} className={busy ? 'spin' : undefined} />
+                {busy ? t('shell.syncing') : t('shell.sync')}
+              </button>
+            </section>
+
+            <span className={`net net-dot ${online ? 'net-on' : 'net-off'}`} title={online ? t('shell.online') : t('shell.offline')}>
+              <span className="sr-only">{online ? t('shell.online') : t('shell.offline')}</span>
             </span>
-            <button className="btn btn-ghost btn-icon" onClick={signOut} aria-label={t('shell.logout')} title={t('shell.logout')}>
-              <Icon name="logout" />
+            <button onClick={() => void doSync()} disabled={syncDisabled} className="btn btn-sm sync-mobile"
+                    aria-label={pending ? `${t('shell.sync')}: ${t('shell.pending', { n: pending })}` : t('shell.sync')}>
+              <Icon name="sync" size={15} className={busy ? 'spin' : undefined} />
+              {pending > 0 && <span className="num">{pending}</span>}
             </button>
+
+            <LangToggle className="btn btn-ghost btn-sm" />
+
+            <div className="who">
+              <span className="who-text">
+                <b>{session?.displayName}</b>
+                <small><span className="mono">{session?.operatorId}</span> · {session && t(`role.${session.role}`)}</small>
+              </span>
+              <button className="btn btn-ghost btn-icon" onClick={signOut} aria-label={t('shell.logout')} title={t('shell.logout')}>
+                <Icon name="logout" />
+              </button>
+            </div>
           </div>
         </div>
-      </aside>
 
-      <header className="mtop">
-        <Link to="/" className="brand"><BrandMark size={26} /><span>EvidenceLog</span></Link>
-        <span className={`net net-dot ${online ? 'net-on' : 'net-off'}`} title={online ? t('shell.online') : t('shell.offline')}>
-          <span className="sr-only">{online ? t('shell.online') : t('shell.offline')}</span>
-        </span>
-        <div className="mtop-actions">
-          <button onClick={() => void doSync()} disabled={busy || !online || pending === 0}
-                  className="btn btn-secondary btn-sm" aria-label={t('shell.sync')}>
-            <Icon name="sync" size={15} className={busy ? 'spin' : undefined} />
-            {pending > 0 && <span className="mono">{pending}</span>}
-          </button>
-          <LangToggle className="btn btn-ghost btn-sm" />
-          <button className="btn btn-ghost btn-icon" onClick={signOut} aria-label={t('shell.logout')}>
-            <Icon name="logout" />
-          </button>
-        </div>
+        {session?.offline && (
+          <div className="topbar-notice" role="status">
+            <Icon name="cloudOff" size={16} />
+            <span>{t('shell.offlineSession')}</span>
+          </div>
+        )}
       </header>
 
-      <main className="main">
-        {session?.offline &&
-          <div className="shell-notice"><Notice tone="warn" icon="cloudOff">{t('shell.offlineSession')}</Notice></div>}
-        <div className="content"><Outlet /></div>
-      </main>
+      <main className="main"><Outlet /></main>
 
       <nav className="tabbar" aria-label="Primary" style={{ ['--tabs' as string]: items.length }}>
         {items.map(i => (

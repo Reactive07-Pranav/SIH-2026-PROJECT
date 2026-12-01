@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import L from 'leaflet'
-import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet'
+import { MapContainer, TileLayer, Marker, Popup, ZoomControl, useMap } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
 import { api } from '../api/client'
 import type { Classification } from '../config'
 import { useI18n } from '../i18n'
 import { Icon } from '../components/Icon'
+import { kitById, substanceById, useReference } from '../reference'
 import { ClassBadge, EmptyState, Notice, SigBadge, type SigState } from '../components/ui'
 
 interface ServerRecord {
@@ -14,6 +15,8 @@ interface ServerRecord {
   operatorId: string
   classification: Classification
   signatureStatus?: SigState
+  kit?: string | null
+  substance?: string | null
   gps: { lat: number; lon: number } | null
 }
 interface Page<T> { content: T[]; totalElements: number; totalPages: number; number: number }
@@ -47,7 +50,10 @@ function FitBounds({ points }: { points: [number, number][] }) {
     return () => ro.disconnect()
   }, [map])
   useEffect(() => {
-    if (points.length) map.fitBounds(points, { padding: [48, 48], maxZoom: 13 })
+    // Leave room for the title above and the telemetry readout laid over the bottom of the map.
+    const top = map.getContainer().clientHeight > 600 ? 170 : 110
+    const bottom = window.innerWidth > 860 ? 250 : 60
+    if (points.length) map.fitBounds(points, { paddingTopLeft: [48, top], paddingBottomRight: [64, bottom], maxZoom: 13 })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, key])
   return null
@@ -55,6 +61,7 @@ function FitBounds({ points }: { points: [number, number][] }) {
 
 export default function DashboardPage() {
   const { t, fmtDate } = useI18n()
+  const { data: ref } = useReference()
   const [page, setPage] = useState(0)
   const [operator, setOperator] = useState('')
   const [result, setResult] = useState('')
@@ -91,19 +98,38 @@ export default function DashboardPage() {
   function reset<T>(set: (v: T) => void) { return (v: T) => { set(v); setPage(0) } }
 
   return (
-    <div className="stack">
-      <header className="page-head">
-        <div>
-          <h1>{t('dash.title')}</h1>
+    <div className="page dash">
+      <section className="map-hero">
+        <MapContainer center={INDIA} zoom={5} scrollWheelZoom={false} zoomControl={false} className="map">
+          <TileLayer attribution='&copy; OpenStreetMap contributors'
+                     url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" />
+          <ZoomControl position="topright" />
+          <FitBounds points={points} />
+          {geo.map(r => (
+            <Marker key={r.id} position={[r.gps!.lat, r.gps!.lon]} icon={MARKERS[r.classification]}
+                    title={`${t(`cls.${r.classification}`)} · ${r.operatorId}`}>
+              <Popup>
+                <b>{t(`cls.${r.classification}`)}</b><br />
+                <span className="mono">{r.operatorId} · {r.id.slice(0, 8)}</span><br />
+                {fmtDate(r.timestamp)}
+              </Popup>
+            </Marker>
+          ))}
+        </MapContainer>
+        <div className="map-veil" aria-hidden="true" />
+        <div className="wrap map-copy">
+          <h1 className="rise">{t('dash.title')}</h1>
         </div>
-      </header>
+        {data && geo.length === 0 && <p className="map-empty"><Icon name="pin" size={16} />{t('dash.mapEmpty')}</p>}
+      </section>
 
-      {error && <Notice tone="error" icon="cloudOff">{t('dash.networkErr', { msg: error })}</Notice>}
-
-      <section className="stats" aria-label={t('dash.total')}>
-        <div className="stat stat-wide">
-          <span className="stat-label">{t('dash.total')}</span>
-          <span className="stat-value">{stats ? stats.total : '—'}</span>
+      <section className="wrap dash-stats" aria-label={t('dash.total')}>
+        <div className="tm rise" style={{ ['--i' as string]: 1 }}>
+          <span className="tm-label">{t('dash.total')}</span>
+          <span className="tm-value num">{stats ? stats.total : '—'}</span>
+        </div>
+        <div className="tm rise" style={{ ['--i' as string]: 2 }}>
+          <span className="tm-label">{t('log.result')}</span>
           <div className="sharebar" aria-hidden="true">
             {stats && stats.total > 0 && CLASSES.map(c => (
               <span key={c} className={`share-${c}`} style={{ flexGrow: stats.byClassification[c] }} />
@@ -111,65 +137,48 @@ export default function DashboardPage() {
           </div>
           <ul className="share-legend">
             {CLASSES.map(c => (
-              <li key={c}><i className={`dot dot-${c}`} />{t(`cls.${c}`)} <b className="mono">{stats?.byClassification[c] ?? 0}</b></li>
+              <li key={c}><i className={`dot dot-${c}`} />{t(`cls.${c}`)} <b className="num">{stats?.byClassification[c] ?? 0}</b></li>
             ))}
           </ul>
         </div>
-        <div className="stat">
-          <span className="stat-label">{t('dash.signatures')}</span>
+        <div className="tm rise" style={{ ['--i' as string]: 3 }}>
+          <span className="tm-label">{t('dash.signatures')}</span>
           <ul className="sig-list">
             {(['verified', 'invalid', 'unverified'] as SigState[]).map(s => (
               <li key={s} className={s === 'invalid' && stats?.bySignature.invalid ? 'sig-row-bad' : undefined}>
-                <SigBadge s={s} /><b className="mono">{stats?.bySignature[s] ?? '—'}</b>
+                <SigBadge s={s} /><b className="num">{stats?.bySignature[s] ?? '—'}</b>
               </li>
             ))}
           </ul>
         </div>
       </section>
 
-      <div className="filters">
-        <label className="field"><span>{t('dash.operatorFilter')}</span>
-          <input value={operator} onChange={e => reset(setOperator)(e.target.value)} spellCheck={false} /></label>
-        <label className="field"><span>{t('log.result')}</span>
-          <select value={result} onChange={e => reset(setResult)(e.target.value)}>
-            <option value="">{t('log.all')}</option>
-            {CLASSES.map(c => <option key={c} value={c}>{t(`cls.${c}`)}</option>)}
-          </select></label>
-        <label className="field"><span>{t('log.from')}</span>
-          <input type="date" value={from} onChange={e => reset(setFrom)(e.target.value)} /></label>
-        <label className="field"><span>{t('log.to')}</span>
-          <input type="date" value={to} onChange={e => reset(setTo)(e.target.value)} /></label>
-      </div>
+      <div className="wrap stack page-body">
+        {error && <Notice tone="error" icon="cloudOff">{t('dash.networkErr', { msg: error })}</Notice>}
 
-      <div className="dash-grid">
-        <section className="panel map-panel">
-          <MapContainer center={INDIA} zoom={5} scrollWheelZoom={false}>
-            <TileLayer attribution='&copy; OpenStreetMap contributors'
-                       url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" />
-            <FitBounds points={points} />
-            {geo.map(r => (
-              <Marker key={r.id} position={[r.gps!.lat, r.gps!.lon]} icon={MARKERS[r.classification]}
-                      title={`${t(`cls.${r.classification}`)} · ${r.operatorId}`}>
-                <Popup>
-                  <b>{t(`cls.${r.classification}`)}</b><br />
-                  <span className="mono">{r.operatorId} · {r.id.slice(0, 8)}</span><br />
-                  {fmtDate(r.timestamp)}
-                </Popup>
-              </Marker>
-            ))}
-          </MapContainer>
-          {data && geo.length === 0 && <p className="map-empty"><Icon name="pin" size={16} />{t('dash.mapEmpty')}</p>}
-        </section>
+        <div className="filters">
+          <label className="field"><span>{t('dash.operatorFilter')}</span>
+            <input value={operator} onChange={e => reset(setOperator)(e.target.value)} spellCheck={false} /></label>
+          <label className="field"><span>{t('log.result')}</span>
+            <select value={result} onChange={e => reset(setResult)(e.target.value)}>
+              <option value="">{t('log.all')}</option>
+              {CLASSES.map(c => <option key={c} value={c}>{t(`cls.${c}`)}</option>)}
+            </select></label>
+          <label className="field"><span>{t('log.from')}</span>
+            <input type="date" value={from} onChange={e => reset(setFrom)(e.target.value)} /></label>
+          <label className="field"><span>{t('log.to')}</span>
+            <input type="date" value={to} onChange={e => reset(setTo)(e.target.value)} /></label>
+        </div>
 
-        <section className="panel table-panel">
-          {!data && !error && <div className="panel-body"><div className="skel" style={{ height: 320 }} /></div>}
+        <section className="records">
+          {!data && !error && <div className="skel" style={{ height: 320 }} />}
           {data?.content.length === 0 && <EmptyState icon="log">{t('dash.empty')}</EmptyState>}
           {!!data?.content.length && (
             <div className="table-wrap">
               <table className="table">
                 <thead><tr>
                   <th scope="col">{t('th.time')}</th><th scope="col">{t('th.operator')}</th>
-                  <th scope="col">{t('th.result')}</th><th scope="col">{t('th.signature')}</th><th scope="col">{t('th.id')}</th>
+                  <th scope="col">{t('th.result')}</th><th scope="col">{t('th.test')}</th><th scope="col">{t('th.signature')}</th><th scope="col">{t('th.id')}</th>
                 </tr></thead>
                 <tbody>
                   {data.content.map(r => (
@@ -177,6 +186,9 @@ export default function DashboardPage() {
                       <td>{fmtDate(r.timestamp)}</td>
                       <td className="mono">{r.operatorId}</td>
                       <td><ClassBadge c={r.classification} /></td>
+                      <td className="td-test">{r.kit
+                        ? <><b>{substanceById(ref, r.substance ?? undefined)?.name ?? r.substance ?? '—'}</b><small>{kitById(ref, r.kit)?.name ?? r.kit}</small></>
+                        : <span className="t-muted">—</span>}</td>
                       <td><SigBadge s={r.signatureStatus ?? 'unverified'} /></td>
                       <td className="mono t-muted">{r.id.slice(0, 8)}{!r.gps && <span className="sr-only"> {t('dash.noGps')}</span>}</td>
                     </tr>
@@ -187,11 +199,11 @@ export default function DashboardPage() {
           )}
           {data && (
             <div className="pager">
-              <button className="btn btn-secondary btn-sm" disabled={page === 0} onClick={() => setPage(p => p - 1)}>
+              <button className="btn btn-sm" disabled={page === 0} onClick={() => setPage(p => p - 1)}>
                 <Icon name="arrowLeft" size={15} />{t('dash.prev')}
               </button>
-              <span className="mono">{t('dash.page', { p: data.number + 1, n: Math.max(1, data.totalPages), t: data.totalElements })}</span>
-              <button className="btn btn-secondary btn-sm" disabled={page >= data.totalPages - 1} onClick={() => setPage(p => p + 1)}>
+              <span className="num">{t('dash.page', { p: data.number + 1, n: Math.max(1, data.totalPages), t: data.totalElements })}</span>
+              <button className="btn btn-sm" disabled={page >= data.totalPages - 1} onClick={() => setPage(p => p + 1)}>
                 {t('dash.next')}<Icon name="arrowRight" size={15} />
               </button>
             </div>

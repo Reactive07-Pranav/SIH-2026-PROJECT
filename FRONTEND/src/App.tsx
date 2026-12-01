@@ -30,7 +30,7 @@ export default function App() {
         <Route path="/log" element={<LogPage />} />
         <Route path="/records/:id" element={<RecordDetailPage />} />
         <Route path="/dashboard"
-               element={<RequireRole role="SUPERVISOR"><Suspense fallback={<div className="skel" style={{ height: 400 }} />}><DashboardPage /></Suspense></RequireRole>} />
+               element={<RequireRole role="SUPERVISOR"><Suspense fallback={<div className="page page-top"><div className="wrap"><div className="skel" style={{ height: 400 }} /></div></div>}><DashboardPage /></Suspense></RequireRole>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

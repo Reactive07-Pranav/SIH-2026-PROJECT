@@ -4,6 +4,10 @@ import type { Classification } from '../config'
 import { useI18n } from '../i18n'
 import { Icon } from '../components/Icon'
 import { ClassBadge, EmptyState, Notice, Swatch } from '../components/ui'
+import SceneHero from '../components/SceneHero'
+import ReactionScene from '../scenes/ReactionScene'
+import { KitSelect, useKit } from '../components/testing'
+import { kitById, useReference } from '../reference'
 
 interface ScanResult {
   id: string
@@ -12,6 +16,8 @@ interface ScanResult {
   confidence: number
   mean_rgb: number[]
   delta_e: number
+  kit: string
+  candidates: { substance: string; name: string; group: 'drug' | 'other'; deltaE: number }[]
   notes: string
   created_at: string
 }
@@ -27,6 +33,8 @@ interface HistoryItem {
 
 export default function ScanPage() {
   const { t, fmtDate } = useI18n()
+  const { data: ref } = useReference()
+  const [kit, setKit] = useKit()
   const inputRef = useRef<HTMLInputElement>(null)
   const [file, setFile] = useState<File | null>(null)
   const [preview, setPreview] = useState<string | null>(null)
@@ -62,6 +70,7 @@ export default function ScanPage() {
     try {
       const form = new FormData()
       form.append('file', file)
+      form.append('kit', kit)
       const { data } = await api.post<ScanResult>('/api/scan', form)
       setResult(data)
       await loadHistory()
@@ -71,86 +80,88 @@ export default function ScanPage() {
   }
 
   return (
-    <div className="stack">
-      <header className="page-head">
-        <div>
-          <h1>{t('scan.title')}</h1>
-        </div>
-      </header>
+    <div className="page">
+      <SceneHero media={<ReactionScene />} title={t('scan.title')} className="hero-ink">
+        <Notice tone="warn" icon="scan">{t('scan.loud')}</Notice>
+      </SceneHero>
 
-      <Notice tone="warn" icon="scan">{t('scan.loud')}</Notice>
-
-      <div className={result ? 'scan-grid' : 'scan-grid scan-grid-single'}>
-        <form onSubmit={submit} className="panel panel-body stack">
-          <input ref={inputRef} type="file" accept="image/*" hidden onChange={e => pick(e.target.files?.[0] ?? null)} />
-          {preview ? (
-            <div className="scan-preview">
-              <img src={preview} alt="" />
-              <button type="button" className="btn btn-secondary btn-sm" onClick={() => inputRef.current?.click()}>
-                <Icon name="image" size={15} />{t('scan.change')}
+      <div className="wrap stack page-body">
+        <div className={result ? 'scan-grid' : 'scan-grid scan-grid-single'}>
+          <form onSubmit={submit} className="panel panel-body stack">
+            <KitSelect value={kit} onChange={k => { setKit(k); setResult(null) }} />
+            <input ref={inputRef} type="file" accept="image/*" hidden onChange={e => pick(e.target.files?.[0] ?? null)} />
+            {preview ? (
+              <div className="scan-preview">
+                <img src={preview} alt="" />
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => inputRef.current?.click()}>
+                  <Icon name="image" size={15} />{t('scan.change')}
+                </button>
+              </div>
+            ) : (
+              <div className={`drop ${drag ? 'drop-over' : ''}`} role="button" tabIndex={0}
+                   onClick={() => inputRef.current?.click()}
+                   onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); inputRef.current?.click() } }}
+                   onDragOver={e => { e.preventDefault(); setDrag(true) }} onDragLeave={() => setDrag(false)} onDrop={onDrop}>
+                <span className="empty-icon"><Icon name="upload" size={24} /></span>
+                <b>{t('scan.choose')}</b>
+                <span className="hint">{t('scan.drop')}</span>
+              </div>
+            )}
+            {error && <Notice tone="error">{error}</Notice>}
+            <div>
+              <button className="btn btn-primary" disabled={!file || busy}>
+                <Icon name="scan" />{busy ? t('scan.running') : t('scan.run')}
               </button>
             </div>
-          ) : (
-            <div className={`drop ${drag ? 'drop-over' : ''}`} role="button" tabIndex={0}
-                 onClick={() => inputRef.current?.click()}
-                 onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); inputRef.current?.click() } }}
-                 onDragOver={e => { e.preventDefault(); setDrag(true) }} onDragLeave={() => setDrag(false)} onDrop={onDrop}>
-              <span className="empty-icon"><Icon name="upload" size={24} /></span>
-              <b>{t('scan.choose')}</b>
-              <span className="hint">{t('scan.drop')}</span>
-            </div>
-          )}
-          {error && <Notice tone="error">{error}</Notice>}
-          <div>
-            <button className="btn btn-primary" disabled={!file || busy}>
-              <Icon name="scan" />{busy ? t('scan.running') : t('scan.run')}
-            </button>
-          </div>
-        </form>
+          </form>
 
-        {result && (
-        <section className="panel" aria-live="polite">
-          {(
-            <div className={`panel-body scan-result verdict-${result.classification}`}>
-              <div className="verdict">
-                <Icon name={result.classification} size={36} />
-                <div>
-                  <div className="verdict-word verdict-word-sm">{t(`cls.${result.classification}`)}</div>
-                  <p className="verdict-sub">{t('scan.match', { label: result.label })} · {t('scan.confidence', { p: (result.confidence * 100).toFixed(0) })}</p>
+          {result && (
+          <section className="panel" aria-live="polite">
+            {(
+              <div className={`panel-body scan-result verdict-${result.classification}`}>
+                <div className="verdict">
+                  <Icon name={result.classification} size={36} />
+                  <div>
+                    <div className="verdict-word verdict-word-sm">{t(`cls.${result.classification}`)}</div>
+                    <p className="verdict-sub">{t('scan.match', { label: result.label })} · ΔE {result.delta_e.toFixed(1)} · {kitById(ref, result.kit)?.name ?? result.kit}</p>
+                  </div>
                 </div>
+                {result.candidates.length > 1 && (
+                  <p className="hint">{t('scan.candidates')}: {result.candidates.slice(1).map(c => `${c.name} (ΔE ${c.deltaE.toFixed(1)})`).join(', ')}</p>
+                )}
+                <dl className="facts">
+                  <dt>{t('scan.meanRgb')}</dt>
+                  <dd className="mono swatch-line"><Swatch rgb={result.mean_rgb} />{result.mean_rgb.join(', ')}</dd>
+                  <dt>ΔE</dt><dd className="mono">{result.delta_e.toFixed(2)}</dd>
+                </dl>
+                <p className="hint">{result.notes}</p>
               </div>
-              <dl className="facts">
-                <dt>{t('scan.meanRgb')}</dt>
-                <dd className="mono swatch-line"><Swatch rgb={result.mean_rgb} />{result.mean_rgb.join(', ')}</dd>
-                <dt>ΔE</dt><dd className="mono">{result.delta_e.toFixed(2)}</dd>
-              </dl>
-              <p className="hint">{result.notes}</p>
-            </div>
+            )}
+          </section>
+          )}
+        </div>
+
+        <section className="panel">
+          <div className="panel-head"><h2>{t('scan.history')}</h2></div>
+          {history === null && <div className="panel-body"><div className="skel" style={{ height: 120 }} /></div>}
+          {history?.length === 0 && <EmptyState icon="image">{t('scan.empty')}</EmptyState>}
+          {!!history?.length && (
+            <ul className="rec-list">
+              {history.map(item => (
+                <li key={item.id} className="rec rec-static">
+                  <Swatch rgb={item.mean_rgb ? item.mean_rgb.split(',').map(Number) : [0, 0, 0]} size={22} />
+                  <span className="rec-main">
+                    <span>{item.label}</span>
+                    <span className="rec-meta">{fmtDate(item.created_at)}</span>
+                  </span>
+                  <span className="num rec-meta">{(item.confidence * 100).toFixed(0)}%</span>
+                  <ClassBadge c={item.classification} />
+                </li>
+              ))}
+            </ul>
           )}
         </section>
-        )}
       </div>
-
-      <section className="panel">
-        <div className="panel-head"><h2>{t('scan.history')}</h2></div>
-        {history === null && <div className="panel-body"><div className="skel" style={{ height: 120 }} /></div>}
-        {history?.length === 0 && <EmptyState icon="image">{t('scan.empty')}</EmptyState>}
-        {!!history?.length && (
-          <ul className="rec-list">
-            {history.map(item => (
-              <li key={item.id} className="rec rec-static">
-                <Swatch rgb={item.mean_rgb ? item.mean_rgb.split(',').map(Number) : [0, 0, 0]} size={22} />
-                <span className="rec-main">
-                  <span>{item.label}</span>
-                  <span className="rec-meta">{fmtDate(item.created_at)}</span>
-                </span>
-                <span className="mono rec-meta">{(item.confidence * 100).toFixed(0)}%</span>
-                <ClassBadge c={item.classification} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
     </div>
   )
 }

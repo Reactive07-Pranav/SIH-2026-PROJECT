@@ -1,0 +1,64 @@
+# Every analyte that appears in the reference reactions, with the name shown in the app.
+# group: drug = drug of abuse / controlled substance or precursor (a match counts toward a positive);
+#        other = medicine, food, household chemical, cutting agent or reagent blank (a match counts toward a negative).
+# class: pharmacological / chemical family, for display. The NIJ analyte name is the key.
+analyte,id,name,group,class
+Acetaminophen,acetaminophen,Acetaminophen (paracetamol),other,medicine
+Amobarbital,amobarbital,Amobarbital,drug,barbiturate
+Aspirin,aspirin,Aspirin,other,medicine
+Baking soda,baking_soda,Baking soda,other,household
+Benzphetamine HCl,benzphetamine,Benzphetamine,drug,stimulant
+Brompheniramine Maleate,brompheniramine,Brompheniramine,other,medicine
+Chlordiazepoxide HCl,chlordiazepoxide,Chlordiazepoxide,drug,benzodiazepine
+Chlorpromazine HCl,chlorpromazine,Chlorpromazine,other,medicine
+Cocaine HCl,cocaine,Cocaine,drug,stimulant
+Codeine,codeine,Codeine,drug,opioid
+Contac,contac,Contac (cold medicine),other,medicine
+d-Amphetamine HCl,amphetamine,Amphetamine,drug,stimulant
+d-Methamphetamine HCl,methamphetamine,Methamphetamine,drug,stimulant
+Diacetylmorphine HCl,heroin,Heroin (diacetylmorphine),drug,opioid
+Dimethoxy-meth HCl,dimethoxy_meth,Dimethoxy-methamphetamine,drug,stimulant
+Doxepin HCl,doxepin,Doxepin,other,medicine
+Dristan,dristan,Dristan (cold medicine),other,medicine
+Ephedrine HCl,ephedrine,Ephedrine,drug,precursor
+Exedrine,excedrine,Excedrine (analgesic),other,medicine
+Hydrocodone tartrate,hydrocodone,Hydrocodone,drug,opioid
+LSD,lsd,LSD,drug,hallucinogen
+Mace crystals,mace,Mace (2-chloroacetophenone),other,riot-control agent
+MDA HCl,mda,MDA,drug,entactogen
+MDMA HCl,mdma,MDMA (ecstasy),drug,entactogen
+Meperidine HCl,pethidine,Pethidine (meperidine),drug,opioid
+Mescaline HCl,mescaline,Mescaline,drug,hallucinogen
+Methadone HCl,methadone,Methadone,drug,opioid
+Methaqualone,methaqualone,Methaqualone,drug,sedative
+Methylphenidate HCl,methylphenidate,Methylphenidate,drug,stimulant
+Morphine monohydrate,morphine,Morphine,drug,opioid
+Nutmeg extract,nutmeg,Nutmeg,other,food
+Nutmeg,nutmeg,Nutmeg,other,food
+Opium,opium,Opium,drug,opioid
+Oxycodone HCl,oxycodone,Oxycodone,drug,opioid
+Pentobarbital,pentobarbital,Pentobarbital,drug,barbiturate
+Phencyclidine HCl,pcp,Phencyclidine (PCP),drug,dissociative
+Phenobarbital,phenobarbital,Phenobarbital,drug,barbiturate
+Procaine HCl,procaine,Procaine,other,local anaesthetic
+Propoxyphene HCl,propoxyphene,Propoxyphene,drug,opioid
+Pseudoephedrine HCl,pseudoephedrine,Pseudoephedrine,drug,precursor
+Quinine HCl,quinine,Quinine,other,medicine
+Salt,salt,Salt,other,household
+Secobarbital,secobarbital,Secobarbital,drug,barbiturate
+Sugar,sugar,Sugar,other,food
+Tea extract,tea,Tea,other,food
+Tea,tea,Tea,other,food
+THC,thc,Cannabis (THC),drug,cannabinoid
+Tobacco,tobacco,Tobacco,other,plant
+MDEA,mdea,MDEA,drug,entactogen
+Ketamine,ketamine,Ketamine,drug,dissociative
+Dextromethorphan,dxm,Dextromethorphan (DXM),other,medicine
+Lidocaine,lidocaine,Lidocaine,other,local anaesthetic
+Diphenhydramine,diphenhydramine,Diphenhydramine,other,medicine
+Reagent blank,blank,No reaction (reagent blank),other,blank
+Ethanol 0.00%,bac_000,No alcohol (0.00% BAC),other,blank
+Ethanol 0.02%,bac_002,Alcohol ~0.02% BAC,drug,alcohol
+Ethanol 0.04%,bac_004,Alcohol ~0.04% BAC,drug,alcohol
+Ethanol 0.08%,bac_008,Alcohol ~0.08% BAC,drug,alcohol
+Ethanol 0.30%,bac_030,Alcohol ~0.30% BAC,drug,alcohol

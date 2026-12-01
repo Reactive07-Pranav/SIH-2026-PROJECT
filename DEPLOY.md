@@ -25,11 +25,15 @@ Everything is configured in the repo:
 4. Wait until the service shows **Live** (first build: 3 to 5 minutes).
 5. Copy the service URL from the top of the service page, for example `https://sih-evidence-api.onrender.com`.
    If the name was taken, Render adds a suffix (`https://sih-evidence-api-xxxx.onrender.com`). Use the URL Render shows.
-6. Check it in a browser: `https://<your-service>.onrender.com/api/health` must show
+6. Check it in a browser: `https://<your-service>.onrender.com/api/health` must show `"status":"ok"`. The response also says which database the API is using, and that the reference colours are seeded:
 
    ```json
-   {"status":"ok","service":"drug-evidence-api","demo":true,"warnings":[]}
+   {"status":"ok","service":"drug-evidence-api","demo":true,
+    "database":{"dialect":"postgresql","driver":"psycopg","host":"…","database":"…","connected":true,"records":28},
+    "reference":{"version":"2026-12-01-8b7a4cfc62","kits":13,"colours":170},"warnings":[]}
    ```
+
+   `"dialect":"sqlite"` here means `DATABASE_URL` did not reach the service: records would vanish on every redeploy. `"colours":0` means the reference seeding failed: check the service logs.
 
 ### Environment variables Render sets for you
 
@@ -67,7 +71,8 @@ If you named the Vercel project something other than `sih-2026-project`, edit `C
 
 - **Wake the API.** A free Render service sleeps after about 15 minutes idle; the first request then takes up to a minute. Open `/api/health` a minute before you present.
 - **Phone capture needs HTTPS:** the Vercel URL is HTTPS, so camera and GPS work on a phone.
-- **Print the colour card:** `https://<your-vercel-app>/reference-card.svg` at 100% scale (105 × 75 mm).
+- **Bring a ColorChecker.** A genuine X-Rite ColorChecker Classic (or Mini / Passport) gives true calibration. In a pinch, print `https://<your-vercel-app>/reference-card.svg` at 100% scale (151 × 111 mm), but printed patches are off by the printer's error.
+- **No camera or chart?** `https://<your-vercel-app>/test-cards.zip` has 32 test photos (8 reactions × 4 colour casts) to use with *Use a saved photo*.
 - **Map tiles** come from OpenStreetMap over the internet; with no venue internet the map is blank (records and the table still work).
 - **Free Postgres on Render expires after 30 days.** Upgrade the database or recreate the Blueprint after that.
 
@@ -82,5 +87,6 @@ If you named the Vercel project something other than `sih-2026-project`, edit `C
 | Browser console: *blocked by CORS policy* | Vercel domain doesn't match `CORS_ORIGIN_REGEX` | update the regex (or add the exact URL to `CORS_ORIGINS`) in Render |
 | Changed `VITE_API_URL` but nothing changed | it is baked in at build time | Vercel → Deployments → **Redeploy** |
 | `/api/health` shows a `JWT_SECRET` warning | the secret is empty | Render → Environment → set `JWT_SECRET` to a long random string |
+| `/api/health` shows `"dialect":"sqlite"` on Render | `DATABASE_URL` is not set on the service | copy the *Internal Database URL* from `sih-evidence-db`, set it as `DATABASE_URL` in the service's Environment, and save (Render redeploys) |
 | Everyone signed out after a Render redeploy | expected if `JWT_SECRET` changed | sign in again |
 | Old UI still showing after a deploy | the PWA service worker is serving the cached app | reload twice, or close and reopen the tab |

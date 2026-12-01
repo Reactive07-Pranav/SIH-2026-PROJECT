@@ -22,7 +22,7 @@ Evidence integrity at the moment of capture: each record is signed with a non-ex
 ## Operating Context
 
 - Smart India Hackathon 2026 demo: supervisor dashboard projected from a laptop; live capture shown on a phone. Both surfaces must read well from a distance.
-- Field flow: Capture (camera, framing guides) → tap 4 card corners + strip pad → Result (signed, GPS-stamped) → local Log → Sync when online.
+- Field flow: Capture (pick the test kit, camera, framing guides) → tap 4 chart corners + pad → Result (verdict, likely substance, signed, GPS-stamped) → local Log → Sync when online.
 - Quick Scan: upload a photo for an uncalibrated server-side check (not evidentiary).
 - Supervisor flow: Dashboard with map, filters (operator, result, date) and record table; per-record signature verification.
 
@@ -31,7 +31,7 @@ Evidence integrity at the moment of capture: each record is signed with a non-ex
 - React 18 + Vite PWA, Dexie (IndexedDB) offline store, WebCrypto signing, Leaflet map; FastAPI + SQLAlchemy backend (SQLite locally, Postgres in Docker).
 - Roles: OFFICER (self-registration) and SUPERVISOR (provisioned server-side only).
 - Camera, WebCrypto and geolocation need a secure context (HTTPS or localhost).
-- Colour-card patch coordinates and strip reference colours in `FRONTEND/src/pipeline/reference.ts` are placeholders until real kit values are supplied.
+- Reference colours come from published sources (NIJ Standard-0604.01 for 12 reagents, X-Rite ColorChecker values, ISCC-NBS, FDA 510(k) for the saliva alcohol strip), live in the database, and are served at `/api/reference`. They are published final colours, not measurements of a particular kit, and a printed chart is only a stand-in for a real ColorChecker.
 - Auto card detection is not implemented; the 5-tap annotation is the reliable path.
 
 ## Brand Commitments

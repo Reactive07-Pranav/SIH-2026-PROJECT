@@ -1,0 +1,12 @@
+# Saliva alcohol strip (alcohol oxidase + peroxidase + tetramethylbenzidine), semi-quantitative BAC levels.
+# Levels: FDA 510(k) K121247 (Chematics ALCO-SCREEN, 2013) and K111206 (Teco, 2011): 0.00, 0.02, 0.04, 0.08, 0.30% BAC.
+# Colour wording: ALCO-SCREEN package insert: "The test pad should be a cream color"; "Negative: The test pad shows no
+# color change"; "a color change from light green-gray color at 0.02% BAC to a dark blue-gray color near 0.30% BAC".
+# 0.04 and 0.08 have no published colour words: they are interpolated in CIELAB between 0.02 and 0.30 on a log(BAC)
+# scale (evidence = interpolated). Kits differ: check against the chart printed on your kit.
+analyte,bac_percent,colour,evidence,mapped_from
+Ethanol 0.00%,0.00,Yellowish white,descriptive,"""cream color"", ""no color change"""
+Ethanol 0.02%,0.02,Light greenish gray,descriptive,"""light green-gray"""
+Ethanol 0.04%,0.04,,interpolated,
+Ethanol 0.08%,0.08,,interpolated,
+Ethanol 0.30%,0.30,Dark bluish gray,descriptive,"""dark blue-gray"""

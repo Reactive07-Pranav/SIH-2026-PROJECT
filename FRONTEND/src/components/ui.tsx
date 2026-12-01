@@ -1,7 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import type { Classification } from '../config'
 import { useI18n } from '../i18n'
-import { STRIP_SIGNATURES, DELTA_E_GAP, DELTA_E_MAX } from '../pipeline/reference'
 import { Icon, type IconName } from './Icon'
 
 export function ClassBadge({ c }: { c: Classification }) {
@@ -124,45 +123,4 @@ export function RecordStatus({ synced, sig, rejected }: { synced: boolean; sig: 
 /** Long hex/base64 runs split into 8-char groups for eye comparison; copying still yields one unbroken string. */
 export function Grouped({ value }: { value: string }) {
   return <span className="grouped mono">{value.match(/.{1,8}/g)?.map((g, i) => <span key={i}>{g}</span>)}</span>
-}
-
-/* ── ΔE forensic scale (signature move) ─────────────────────────────────── */
-
-/**
- * Places the sample between the negative and positive references by relative
- * ΔE distance, t = dNeg / (dNeg + dPos). The hatched band is where
- * |dPos − dNeg| < DELTA_E_GAP, i.e. the classifier's ambiguity zone.
- */
-export function DeltaEScale({ deltaEs, sampleRgb }: { deltaEs: Record<string, number>; sampleRgb: number[] }) {
-  const { t } = useI18n()
-  const dNeg = deltaEs.negative ?? 0, dPos = deltaEs.positive ?? 0
-  const sum = dNeg + dPos
-  const pos = sum > 0 ? Math.min(0.98, Math.max(0.02, dNeg / sum)) : 0.5
-  const half = sum > 0 ? Math.min(0.5, DELTA_E_GAP / (2 * sum)) : 0.5
-  const neg = STRIP_SIGNATURES.find(s => s.label === 'negative')!
-  const posRef = STRIP_SIGNATURES.find(s => s.label === 'positive')!
-  const tooFar = Math.min(dNeg, dPos) > DELTA_E_MAX
-
-  return (
-    <figure className="dscale">
-      <figcaption className="dscale-cap">{t('result.scale')}</figcaption>
-      <div className="dscale-track">
-        <div className="dscale-ruler" />
-        <div className="dscale-ticks" />
-        <div className="dscale-band" style={{ left: `${(0.5 - half) * 100}%`, width: `${half * 200}%` }}
-             title={t('result.band')} />
-        {/* Placed at the true reading from frame one; only the needle drops in, so no capture shows a false reading. */}
-        <div className="dscale-marker" style={{ left: `${pos * 100}%` }}>
-          <Swatch rgb={sampleRgb} size={22} label={t('result.sample')} />
-          <span className="dscale-needle" />
-        </div>
-      </div>
-      <div className="dscale-ends">
-        <span><Swatch rgb={neg.rgb} />{t('result.refNegative')} <b className="mono">ΔE {dNeg.toFixed(1)}</b></span>
-        <span className="dscale-band-key"><i />{t('result.band')}</span>
-        <span><b className="mono">ΔE {dPos.toFixed(1)}</b> {t('result.refPositive')}<Swatch rgb={posRef.rgb} /></span>
-      </div>
-      {tooFar && <p className="dscale-far">{t('result.tooFar', { d: Math.min(dNeg, dPos).toFixed(1), max: DELTA_E_MAX })}</p>}
-    </figure>
-  )
 }

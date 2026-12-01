@@ -7,7 +7,7 @@ import { BrandMark } from './Icon'
 export function RequireAuth({ children }: { children: ReactNode }) {
   const { session, loading } = useAuth()
   const loc = useLocation()
-  if (loading) return <div className="center-page" aria-busy="true"><BrandMark size={40} /></div>
+  if (loading) return <div className="center-page boot" aria-busy="true"><BrandMark size={44} /></div>
   if (!session) return <Navigate to="/login" replace state={{ from: loc.pathname }} />
   return <>{children}</>
 }

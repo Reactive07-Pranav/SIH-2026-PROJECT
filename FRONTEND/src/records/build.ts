@@ -35,6 +35,10 @@ export async function buildEvidenceRecord(
     gps,
     imageHash,
     classification: outcome.classification,
+    kit: outcome.kit,
+    substance: outcome.identification.best.substance,
+    calibrationError: outcome.calibration?.error,
+    refVersion: outcome.referenceVersion,
     deltaE: outcome.deltaE,
     correctedRgb: outcome.correctedRgb.map(v => Math.round(v))
   }

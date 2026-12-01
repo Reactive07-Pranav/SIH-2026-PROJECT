@@ -1,0 +1,273 @@
+# ISCC-NBS colour-name centroids as sRGB, 267 categories. Source: "NBS/ISCC Color System Centroids",
+# http://tx4.us/nbs-iscc.htm (c) 2003 Voluntocracy, redistributable with notice; copy read from
+# https://people.csail.mit.edu/jaffer/Color/NBS-ISCC-rgb.txt (2026-12-01).
+# The file lists names without their ISCC-NBS numbers, so names (not numbers) are the key here.
+# Used for: colours that a source gives only as an ISCC-NBS name, and to name any measured colour.
+name,r,g,b
+deep green,0,84,61
+very dark bluish green,0,42,41
+very dark greenish blue,0,46,59
+dark greenish blue,0,73,88
+dark bluish green,0,75,73
+deep bluish green,0,68,63
+dark green,27,77,62
+dark olive green,43,61,38
+very dark yellowish green,23,54,32
+very deep yellowish green,0,49,24
+very dark green,28,53,45
+dark grayish olive,54,53,39
+dark grayish olive green,49,54,43
+dark grayish brown,62,50,44
+olive black,37,36,29
+brownish black,40,32,28
+dark olive brown,59,49,33
+dark olive,64,61,33
+dark grayish yellowish brown,72,60,50
+dark grayish green,58,75,71
+dark grayish blue,54,69,79
+blackish green,26,36,33
+greenish black,30,35,33
+bluish black,32,36,40
+blackish blue,32,40,48
+black,34,34,34
+purplish black,36,33,36
+reddish black,40,32,34
+dark blue,0,48,78
+deep blue,0,65,106
+grayish purplish blue,76,81,109
+strong blue,0,103,165
+strong greenish blue,0,119,145
+moderate greenish blue,54,117,136
+deep greenish blue,46,132,149
+vivid greenish blue,0,133,161
+moderate blue,67,107,149
+grayish green,94,113,106
+grayish blue,83,104,120
+dark bluish gray,81,88,94
+dark gray,85,85,85
+dark purplish gray,93,85,91
+dark greenish gray,78,87,85
+brownish gray,91,80,79
+dark reddish gray,92,80,79
+olive gray,87,85,76
+grayish brown,99,81,71
+grayish olive green,81,87,68
+grayish olive,91,88,66
+grayish yellowish brown,126,109,90
+dark yellowish green,53,94,59
+moderate bluish green,49,120,115
+vivid bluish green,0,136,130
+strong bluish green,0,122,116
+moderate green,59,120,97
+strong green,0,121,89
+vivid blue,0,161,194
+brilliant greenish blue,35,158,186
+brilliant blue,73,151,208
+light blue,112,163,204
+light greenish blue,102,170,188
+very light blue,161,202,241
+very light purplish blue,179,188,226
+very light bluish green,150,222,209
+very light green,142,209,178
+very pale green,199,230,215
+greenish white,223,237,232
+purplish white,232,227,229
+bluish white,233,233,237
+white,242,243,244
+yellowish white,240,234,214
+pale yellowish pink,236,213,197
+pinkish white,234,227,225
+light greenish gray,178,190,181
+light purplish gray,191,185,189
+very pale purplish blue,192,200,225
+very pale violet,196,195,221
+very pale blue,188,212,230
+light bluish gray,180,188,192
+very light greenish blue,156,209,220
+pale green,141,163,153
+pale blue,145,163,176
+pinkish gray,193,182,179
+light gray,185,184,181
+brownish pink,194,172,153
+yellowish gray,191,184,165
+light grayish yellowish brown,174,155,130
+grayish yellow green,143,151,121
+light olive gray,138,135,118
+light grayish olive,140,135,103
+light grayish brown,149,128,112
+light brownish gray,142,130,121
+reddish gray,143,129,127
+purplish gray,139,133,137
+bluish gray,129,135,139
+medium gray,132,132,130
+pale purplish blue,140,146,172
+greenish gray,125,137,132
+light green,106,171,142
+light bluish green,102,173,164
+brilliant bluish green,0,166,147
+brilliant green,62,180,137
+strong yellowish green,68,148,74
+vivid yellowish green,39,166,76
+light yellowish green,147,197,146
+moderate yellowish green,103,146,103
+moderate yellow green,138,154,91
+dark greenish yellow,152,148,62
+dark yellow,171,145,68
+dark grayish yellow,161,143,96
+grayish yellow,194,178,128
+grayish greenish yellow,185,181,125
+moderate yellow,201,174,93
+moderate greenish yellow,185,180,89
+light yellow green,201,220,137
+pale orange yellow,250,214,165
+pale yellow green,218,223,183
+pale yellow,243,229,171
+light yellow,248,222,126
+pale greenish yellow,235,232,164
+very light yellowish green,182,229,175
+brilliant yellowish green,131,211,125
+brilliant yellow green,189,218,87
+brilliant greenish yellow,233,228,80
+light greenish yellow,234,230,121
+brilliant yellow,250,218,94
+vivid yellow,243,195,0
+vivid greenish yellow,220,211,0
+strong greenish yellow,190,183,46
+strong yellow,212,175,55
+deep yellow,175,141,19
+deep greenish yellow,155,148,0
+vivid yellow green,141,182,0
+strong yellow green,126,159,46
+vivid green,0,136,86
+deep yellow green,70,113,41
+deep yellowish green,0,98,45
+moderate olive green,74,93,35
+moderate olive,102,93,30
+light olive,134,126,54
+moderate olive brown,108,84,30
+deep olive green,35,47,0
+strong olive green,64,79,0
+light olive brown,150,113,23
+deep orange,190,101,22
+deep reddish brown,86,7,12
+deep brown,89,51,25
+deep yellowish brown,101,69,34
+moderate brown,111,78,55
+moderate yellowish brown,130,102,68
+strong yellowish brown,153,101,21
+strong brown,128,70,27
+brownish orange,174,105,56
+dark reddish orange,158,71,50
+strong red,188,63,74
+deep reddish orange,170,56,30
+vivid red,190,0,50
+strong reddish brown,136,45,23
+vivid reddish orange,226,88,34
+deep yellowish pink,230,103,33
+deep orange yellow,201,133,0
+strong orange yellow,234,162,33
+vivid orange yellow,246,166,0
+strong orange,237,135,45
+brilliant orange,253,148,63
+vivid orange,243,132,0
+brilliant orange yellow,255,193,79
+light orange yellow,251,201,127
+light orange,250,181,127
+vivid yellowish pink,255,183,165
+strong yellowish pink,249,147,121
+moderate orange,217,144,88
+moderate orange yellow,227,168,87
+light yellowish brown,193,154,107
+light brown,166,123,91
+dark orange yellow,190,138,61
+moderate reddish orange,203,109,81
+grayish reddish orange,180,116,94
+strong reddish orange,217,96,59
+deep purplish pink,222,111,161
+strong purplish pink,230,143,172
+deep pink,228,113,122
+dark yellowish pink,196,131,121
+dark pink,192,128,129
+light reddish purple,183,132,167
+dark purplish pink,193,126,145
+pale reddish purple,170,138,158
+pale violet,150,144,171
+light grayish reddish brown,151,127,115
+light reddish brown,168,124,109
+light grayish purplish red,175,134,142
+light grayish red,173,136,132
+moderate yellowish pink,217,166,169
+moderate pink,222,165,164
+grayish yellowish pink,199,173,163
+grayish pink,196,174,173
+grayish purplish pink,195,166,177
+pale purple,170,152,169
+moderate purplish pink,213,151,174
+strong pink,234,147,153
+vivid pink,255,181,186
+brilliant purplish pink,255,200,214
+light purplish pink,239,187,204
+very light purple,213,186,219
+very pale purple,214,202,221
+pale purplish pink,232,204,215
+light yellowish pink,244,194,194
+pale pink,234,216,215
+light pink,249,204,202
+very light violet,220,208,255
+brilliant purple,211,153,230
+light purple,182,149,192
+light purplish blue,135,145,191
+light violet,140,130,182
+vivid violet,144,101,202
+vivid purple,154,78,174
+strong reddish purple,158,79,136
+vivid purplish red,206,70,118
+moderate red,171,78,82
+moderate purplish red,168,81,110
+strong purplish red,179,68,108
+moderate reddish purple,145,92,131
+grayish purplish red,145,95,109
+moderate reddish brown,121,68,59
+grayish red,144,93,93
+grayish reddish brown,103,76,71
+grayish purple,121,104,120
+grayish reddish purple,131,100,121
+brilliant purplish blue,108,121,184
+brilliant violet,126,115,184
+moderate purple,134,96,142
+strong purple,135,86,146
+strong violet,96,78,151
+strong purplish blue,84,90,167
+moderate purplish blue,78,81,128
+moderate violet,96,78,129
+grayish violet,85,76,105
+deep purple,96,47,107
+very deep reddish purple,84,25,78
+very deep purple,64,26,76
+deep violet,50,23,77
+vivid purplish blue,48,38,122
+deep purplish blue,39,36,88
+dark violet,47,33,64
+dark purplish blue,37,36,64
+blackish purple,41,30,41
+blackish red,46,29,33
+very dark purplish red,56,21,44
+very dark reddish purple,52,23,49
+very dark purple,48,25,52
+dark reddish purple,93,57,84
+dark purple,86,60,92
+dark grayish purple,80,64,77
+dark grayish red,84,61,63
+dark yellowish brown,75,54,33
+dark brown,66,37,24
+dark grayish reddish brown,67,48,46
+dark reddish brown,62,29,30
+dark red,114,47,55
+dark purplish red,103,49,71
+very deep purplish red,84,19,59
+very dark red,63,23,40
+deep purplish red,120,24,74
+deep red,132,27,45
+very deep red,92,9,35
+deep reddish purple,112,41,99
+vivid reddish purple,135,0,116
