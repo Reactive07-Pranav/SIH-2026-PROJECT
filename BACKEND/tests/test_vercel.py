@@ -29,7 +29,7 @@ def _config_on_vercel(**env: str) -> subprocess.CompletedProcess:
 
 def test_vercel_refuses_to_run_without_a_database():
     out = _config_on_vercel()
-    assert out.returncode != 0 and "DATABASE_URL is not set" in out.stderr
+    assert out.returncode != 0 and "No Postgres URL" in out.stderr
 
 
 def test_vercel_jwt_secret_is_the_same_on_every_instance():
@@ -47,3 +47,14 @@ def test_root_requirements_match_backend():
     def pins(path: Path) -> list[str]:
         return sorted(line.strip() for line in path.read_text().splitlines() if line.strip() and not line.startswith("#"))
     assert pins(ROOT / "requirements.txt") == pins(BACKEND / "requirements.txt")
+
+
+def test_vercel_finds_a_prefixed_database_variable():
+    """Neon connected with a prefix names its variables e.g. STORAGE_URL; the pooled one is used."""
+    url = "postgresql://user:pass@db.example/evidence"
+    code = "from app import config; print(config.DATABASE_URL_SOURCE)"
+    env = {**os.environ, "VERCEL": "1", "DATABASE_URL": "", "POSTGRES_URL": "", "JWT_SECRET": "",
+           "STORAGE_URL_UNPOOLED": url + "?direct", "STORAGE_URL": url}
+    out = subprocess.run([sys.executable, "-c", code], cwd=BACKEND, env=env, capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    assert out.stdout.strip() == "STORAGE_URL"

@@ -15,13 +15,27 @@ ON_VERCEL = bool(os.getenv("VERCEL"))
 BACKEND_PORT = int(os.getenv("BACKEND_PORT", "8000"))
 SEED_DEMO = os.getenv("SEED_DEMO", "").lower() in ("1", "true", "yes")
 
-# DATABASE_URL, or POSTGRES_URL as set by Vercel's Postgres integrations (Neon, Supabase).
-DATABASE_URL = os.getenv("DATABASE_URL") or os.getenv("POSTGRES_URL") or ""
+def _find_database_url() -> tuple[str, str]:
+    """DATABASE_URL, else POSTGRES_URL, else any variable holding a Postgres URL.
+
+    Vercel's Neon/Supabase integrations name their variables after an optional prefix (STORAGE_URL, NEON_DATABASE_URL,
+    ...), so a database connected with a prefix is still found. Pooled URLs win over *_UNPOOLED / *_NON_POOLING.
+    """
+    for name in ("DATABASE_URL", "POSTGRES_URL"):
+        if os.getenv(name):
+            return name, os.environ[name]
+    found = sorted((name for name, value in os.environ.items() if value.startswith(("postgres://", "postgresql://"))),
+                   key=lambda n: ("UNPOOLED" in n or "NON_POOLING" in n, n))
+    return (found[0], os.environ[found[0]]) if found else ("", "")
+
+
+DATABASE_URL_SOURCE, DATABASE_URL = _find_database_url()
 if not DATABASE_URL:
     if ON_VERCEL:
         # A serverless disk is wiped between instances: SQLite there would silently lose every record.
-        raise RuntimeError("DATABASE_URL is not set. Add a Postgres database to the Vercel project "
-                           "(Storage -> Neon), then redeploy. See DEPLOY.md.")
+        raise RuntimeError("No Postgres URL in this deployment's environment variables (DATABASE_URL or any "
+                           "postgres:// value). Connect the Neon database to the Production environment "
+                           "(Storage -> database -> Connect Project), then redeploy. See DEPLOY.md.")
     DATABASE_URL = "sqlite:///./drugdb.sqlite"
 if DATABASE_URL.startswith("postgres://"):  # Render/Heroku style; SQLAlchemy 2 needs postgresql://
     DATABASE_URL = "postgresql://" + DATABASE_URL[len("postgres://"):]
