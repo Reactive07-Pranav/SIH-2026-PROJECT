@@ -33,7 +33,7 @@ const TAP_AT = [1.2, 1.8, 2.4, 3.0, 3.6]
 
 export interface CardSceneLabels { mark: string; warp: string; correct: string; read: string }
 
-function createCard(canvas: HTMLCanvasElement, labels: CardSceneLabels, tracked: boolean): Renderer | null {
+export function createCard(canvas: HTMLCanvasElement, labels: CardSceneLabels, tracked: boolean): Renderer | null {
   const ctx = canvas.getContext('2d')
   if (!ctx) return null
 

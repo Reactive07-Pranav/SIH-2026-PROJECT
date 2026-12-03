@@ -58,7 +58,7 @@ function buildField() {
   return field
 }
 
-function createCurve(canvas: HTMLCanvasElement): Renderer | null {
+export function createCurve(canvas: HTMLCanvasElement): Renderer | null {
   const ctx = canvas.getContext('2d')
   if (!ctx) return null
   const F = buildField()

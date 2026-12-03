@@ -38,14 +38,23 @@ export function useTilt(area: RefObject<HTMLElement>, target: RefObject<HTMLElem
   useEffect(() => {
     const a = area.current, el = target.current
     if (!a || !el || prefersReducedMotion()) return
-    const lean = (e: PointerEvent) => {
+    // At most one restyle per frame, however fast the pointer reports (mice and touch screens send up to 240 Hz).
+    let pending: { x: number; y: number } | null = null, frame = 0
+    const apply = () => {
+      frame = 0
+      if (!pending) return
       const b = el.getBoundingClientRect()
-      const nx = Math.max(-1, Math.min(1, (e.clientX - (b.left + b.width / 2)) / (b.width * 0.75)))
-      const ny = Math.max(-1, Math.min(1, (e.clientY - (b.top + b.height / 2)) / (b.height * 0.75)))
+      const nx = Math.max(-1, Math.min(1, (pending.x - (b.left + b.width / 2)) / (b.width * 0.75)))
+      const ny = Math.max(-1, Math.min(1, (pending.y - (b.top + b.height / 2)) / (b.height * 0.75)))
+      pending = null
       el.style.setProperty('--mx', `${(nx * reach).toFixed(1)}px`)
       el.style.setProperty('--my', `${(ny * reach).toFixed(1)}px`)
       el.style.setProperty('--hx', `${(32 + nx * 22).toFixed(1)}%`)
       el.style.setProperty('--hy', `${(28 + ny * 22).toFixed(1)}%`)
+    }
+    const lean = (e: PointerEvent) => {
+      pending = { x: e.clientX, y: e.clientY }
+      if (!frame) frame = requestAnimationFrame(apply)
     }
     const press = (e: PointerEvent) => {
       lean(e)
@@ -53,13 +62,18 @@ export function useTilt(area: RefObject<HTMLElement>, target: RefObject<HTMLElem
       if (Math.hypot(e.clientX - (b.left + b.width / 2), e.clientY - (b.top + b.height / 2)) < b.width * 0.6) el.classList.add('pressed')
     }
     const release = () => el.classList.remove('pressed')
-    const settle = () => { release(); for (const v of ['--mx', '--my', '--hx', '--hy']) el.style.removeProperty(v) }
+    const settle = () => {
+      release(); pending = null
+      if (frame) { cancelAnimationFrame(frame); frame = 0 }
+      for (const v of ['--mx', '--my', '--hx', '--hy']) el.style.removeProperty(v)
+    }
     a.addEventListener('pointermove', lean, { passive: true })
     a.addEventListener('pointerdown', press, { passive: true })
     a.addEventListener('pointerleave', settle)
     window.addEventListener('pointerup', release)
     window.addEventListener('pointercancel', settle)
     return () => {
+      if (frame) cancelAnimationFrame(frame)
       a.removeEventListener('pointermove', lean)
       a.removeEventListener('pointerdown', press)
       a.removeEventListener('pointerleave', settle)

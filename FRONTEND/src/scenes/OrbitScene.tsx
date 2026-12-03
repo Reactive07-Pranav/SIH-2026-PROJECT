@@ -169,11 +169,79 @@ function makeSprite(): HTMLCanvasElement {
   return c
 }
 
-function createOrbit(canvas: HTMLCanvasElement): Renderer | null {
+export function createOrbit(canvas: HTMLCanvasElement): Renderer | null {
   const ctx = canvas.getContext('2d', { alpha: false })
   if (!ctx) return null
   const L = buildLights()
   const sprite = makeSprite()
+
+  // The ~18 000 city lights are the expensive part, and the camera barely moves (a slow drift plus pointer parallax).
+  // So the lit surface is drawn into an off-screen layer, redrawn only when the camera has turned more than half a
+  // degree or every half second; in between, each frame copies it, shifted by how far the view has moved.
+  const layer = document.createElement('canvas')
+  const lctx = layer.getContext('2d')
+  const ANCHOR = unit(23, 80)   // middle of the lit region: the shift is measured here
+  let cached: { lat: number; lon: number; t: number; w: number; h: number; dpr: number; ax: number; ay: number } | null = null
+
+  const camera = (lat0: number, lon0: number, cx: number, cy: number, R: number) => {
+    const sLa = Math.sin(lat0), cLa = Math.cos(lat0), sLo = Math.sin(lon0), cLo = Math.cos(lon0)
+    const f0 = cLa * cLo, f1 = cLa * sLo, f2 = sLa
+    const e0 = -sLo, e1 = cLo
+    const n0 = -sLa * cLo, n1 = -sLa * sLo, n2 = cLa
+    const proj = (p: readonly number[]) => ({
+      X: cx + R * (p[0] * e0 + p[1] * e1),
+      Y: cy - R * (p[0] * n0 + p[1] * n1 + p[2] * n2),
+      Z: p[0] * f0 + p[1] * f1 + p[2] * f2,
+    })
+    return { f0, f1, f2, e0, e1, n0, n1, n2, proj }
+  }
+
+  /** Graticule, city lights and city glows for one camera, on a transparent layer. */
+  function drawSurface(g: CanvasRenderingContext2D, cam: ReturnType<typeof camera>, cx: number, cy: number, R: number, w: number, h: number) {
+    const { f0, f1, f2, e0, e1, n0, n1, n2, proj } = cam
+    g.globalCompositeOperation = 'source-over'
+    g.strokeStyle = 'rgba(240,240,250,0.05)'
+    g.lineWidth = 0.8
+    const line = (pts: [number, number][]) => {
+      g.beginPath()
+      let pen = false
+      for (const [la, lo] of pts) {
+        const p = proj(unit(la, lo))
+        if (p.Z < 0.01) { pen = false; continue }
+        if (pen) g.lineTo(p.X, p.Y); else { g.moveTo(p.X, p.Y); pen = true }
+      }
+      g.stroke()
+    }
+    for (let la = -10; la <= 50; la += 10) line(Array.from({ length: 41 }, (_, i) => [la, 40 + i * 2] as [number, number]))
+    for (let lo = 50; lo <= 110; lo += 10) line(Array.from({ length: 41 }, (_, i) => [-30 + i * 2, lo] as [number, number]))
+
+    // City lights: one path per brightness bucket and a single fill, not thousands of fillRect calls.
+    g.globalCompositeOperation = 'lighter'
+    for (const b of L.buckets) {
+      const s = b.size, hs = s / 2, a = b.xyz
+      const path = new Path2D()
+      for (let i = 0; i < a.length; i += 3) {
+        const x = a[i], y = a[i + 1], z = a[i + 2]
+        if (x * f0 + y * f1 + z * f2 < 0.02) continue
+        const X = cx + R * (x * e0 + y * e1)
+        const Y = cy - R * (x * n0 + y * n1 + z * n2)
+        if (X < -40 || X > w + 40 || Y < -40 || Y > h + 40) continue
+        path.rect(X - hs, Y - hs, s, s)
+      }
+      g.fillStyle = b.style
+      g.fill(path)
+    }
+    const k = R / 1000
+    for (const gl of L.glows) {
+      const p = proj(gl.xyz)
+      if (p.Z < 0.05) continue
+      const s = gl.size * k
+      g.globalAlpha = gl.alpha
+      g.drawImage(sprite, p.X - s, p.Y - s * p.Z, s * 2, s * 2 * p.Z)
+    }
+    g.globalAlpha = 1
+    g.globalCompositeOperation = 'source-over'
+  }
 
   return {
     draw({ t, w, h, dpr, pointer, taps }) {
@@ -191,15 +259,8 @@ function createOrbit(canvas: HTMLCanvasElement): Renderer | null {
       const lean = 0.35 + 0.65 * pointer.over
       const lat0 = (-20 + 1.4 * Math.sin(t * 0.021) - 3.2 * lean * (pointer.y / h - 0.5)) * D2R
       const lon0 = (80.5 + 5 * Math.sin(t * 0.013) + 8 * lean * (pointer.x / w - 0.5)) * D2R
-      const sLa = Math.sin(lat0), cLa = Math.cos(lat0), sLo = Math.sin(lon0), cLo = Math.cos(lon0)
-      const f0 = cLa * cLo, f1 = cLa * sLo, f2 = sLa
-      const e0 = -sLo, e1 = cLo
-      const n0 = -sLa * cLo, n1 = -sLa * sLo, n2 = cLa
-      const proj = (p: readonly number[]) => ({
-        X: cx + R * (p[0] * e0 + p[1] * e1),
-        Y: cy - R * (p[0] * n0 + p[1] * n1 + p[2] * n2),
-        Z: p[0] * f0 + p[1] * f1 + p[2] * f2,
-      })
+      const cam = camera(lat0, lon0, cx, cy, R)
+      const { proj } = cam
 
       // Stars, only above the horizon, drifting a little against the camera pan.
       const drift = (lon0 / D2R - 80.5) * -2.5
@@ -222,45 +283,30 @@ function createOrbit(canvas: HTMLCanvasElement): Renderer | null {
       ctx.fillStyle = disk
       ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.fill()
 
-      // Graticule, every 10°.
-      ctx.strokeStyle = 'rgba(240,240,250,0.05)'
-      ctx.lineWidth = 0.8
-      const line = (pts: [number, number][]) => {
-        ctx.beginPath()
-        let pen = false
-        for (const [la, lo] of pts) {
-          const p = proj(unit(la, lo))
-          if (p.Z < 0.01) { pen = false; continue }
-          if (pen) ctx.lineTo(p.X, p.Y); else { ctx.moveTo(p.X, p.Y); pen = true }
+      // Graticule, city lights and glows: from the cached layer, redrawn when stale.
+      const stale = !lctx || !cached || cached.w !== w || cached.h !== h || cached.dpr !== dpr || t < cached.t ||
+        t - cached.t > 0.5 || Math.abs(lat0 - cached.lat) > 0.5 * D2R || Math.abs(lon0 - cached.lon) > 0.5 * D2R
+      if (lctx && stale) {
+        if (layer.width !== Math.round(w * dpr) || layer.height !== Math.round(h * dpr)) {
+          layer.width = Math.round(w * dpr); layer.height = Math.round(h * dpr)
         }
-        ctx.stroke()
+        lctx.setTransform(1, 0, 0, 1, 0, 0)
+        lctx.clearRect(0, 0, layer.width, layer.height)
+        lctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+        drawSurface(lctx, cam, cx, cy, R, w, h)
+        const a = proj(ANCHOR)
+        cached = { lat: lat0, lon: lon0, t, w, h, dpr, ax: a.X, ay: a.Y }
       }
-      for (let la = -10; la <= 50; la += 10) line(Array.from({ length: 41 }, (_, i) => [la, 40 + i * 2] as [number, number]))
-      for (let lo = 50; lo <= 110; lo += 10) line(Array.from({ length: 41 }, (_, i) => [-30 + i * 2, lo] as [number, number]))
-
-      // City lights.
-      ctx.globalCompositeOperation = 'lighter'
-      for (const b of L.buckets) {
-        ctx.fillStyle = b.style
-        const s = b.size, hs = s / 2, a = b.xyz
-        for (let i = 0; i < a.length; i += 3) {
-          const x = a[i], y = a[i + 1], z = a[i + 2]
-          if (x * f0 + y * f1 + z * f2 < 0.02) continue
-          const X = cx + R * (x * e0 + y * e1)
-          const Y = cy - R * (x * n0 + y * n1 + z * n2)
-          if (X < -4 || X > w + 4 || Y < -4 || Y > h + 4) continue
-          ctx.fillRect(X - hs, Y - hs, s, s)
-        }
+      if (lctx && cached) {
+        const a = proj(ANCHOR)
+        ctx.save()
+        ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.clip()
+        ctx.globalCompositeOperation = 'lighter'
+        ctx.drawImage(layer, a.X - cached.ax, a.Y - cached.ay, w, h)
+        ctx.restore()
+      } else {
+        drawSurface(ctx, cam, cx, cy, R, w, h)   // no second canvas available: draw directly
       }
-      const k = R / 1000
-      for (const g of L.glows) {
-        const p = proj(g.xyz)
-        if (p.Z < 0.05) continue
-        const s = g.size * k
-        ctx.globalAlpha = g.alpha
-        ctx.drawImage(sprite, p.X - s, p.Y - s * p.Z, s * 2, s * 2 * p.Z)
-      }
-      ctx.globalAlpha = 1
 
       // Records coming in: a ring that opens and fades over a city, in the colour of its result.
       ctx.lineWidth = 1.4
@@ -322,6 +368,6 @@ function createOrbit(canvas: HTMLCanvasElement): Renderer | null {
 
 export default function OrbitScene() {
   const ref = useRef<HTMLCanvasElement>(null)
-  useScene(ref, createOrbit, { dprCap: 2, fps: 40, still: 24 })
+  useScene(ref, createOrbit, { dprCap: 1.5, fps: 40, still: 24 })
   return <canvas ref={ref} className="scene-canvas" aria-hidden="true" />
 }

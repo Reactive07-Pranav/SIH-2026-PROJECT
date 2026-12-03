@@ -65,7 +65,7 @@ npm run dev
 
 ### Demo accounts
 
-The API ships with **no built-in accounts**. Officers register in the app. The demo accounts below exist only after `python scripts/seed_demo.py` (or `SEED_DEMO=1`), and the login page lists them only when they exist.
+The API ships with **no built-in accounts**. Officers register in the app. The demo accounts below exist only after `python scripts/seed_demo.py` (or `SEED_DEMO=1`). The login page does not show them; share them with your team directly.
 
 | Operator ID | Password | Role |
 | --- | --- | --- |

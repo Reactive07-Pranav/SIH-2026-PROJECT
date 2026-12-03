@@ -35,7 +35,7 @@ float noise(vec2 p) {
 float fbm(vec2 p) {
   float v = 0.0, a = 0.5;
   mat2 m = mat2(1.6, 1.2, -1.2, 1.6);
-  for (int i = 0; i < 6; i++) { v += a * noise(p); p = m * p; a *= 0.5; }
+  for (int i = 0; i < 5; i++) { v += a * noise(p); p = m * p; a *= 0.5; }
   return v;
 }
 
@@ -83,7 +83,7 @@ function compile(gl: WebGLRenderingContext, type: number, src: string) {
   return s
 }
 
-function createReaction(canvas: HTMLCanvasElement): Renderer | null {
+export function createReaction(canvas: HTMLCanvasElement): Renderer | null {
   const gl = canvas.getContext('webgl', { antialias: false, alpha: false, depth: false, powerPreference: 'low-power' })
   if (!gl) return null
   const vs = compile(gl, gl.VERTEX_SHADER, VERT), fs = compile(gl, gl.FRAGMENT_SHADER, FRAG)
@@ -127,6 +127,6 @@ function createReaction(canvas: HTMLCanvasElement): Renderer | null {
 export default function ReactionScene() {
   const ref = useRef<HTMLCanvasElement>(null)
   // Ink is soft: render at reduced resolution and let the browser scale it up.
-  useScene(ref, createReaction, { dprCap: 1, scale: 0.6, fps: 30, still: 30 })
+  useScene(ref, createReaction, { dprCap: 1, scale: 0.5, fps: 30, still: 30 })
   return <canvas ref={ref} className="scene-canvas scene-soft" aria-hidden="true" />
 }

@@ -26,7 +26,8 @@ export function KitSelect({ value, onChange }: { value: string; onChange: (id: s
   const { t } = useI18n()
   const { data } = useReference()
   const kit = data.kits.find(k => k.id === value)
-  const drugs = data.kits.filter(k => k.kind === 'drug')
+  // Alphabetical: the database returns kits in no fixed order, and officers look for a kit by its name.
+  const drugs = data.kits.filter(k => k.kind === 'drug').sort((a, b) => a.name.localeCompare(b.name))
   const alcohol = data.kits.filter(k => k.kind === 'alcohol')
   return (
     <div className="kit">

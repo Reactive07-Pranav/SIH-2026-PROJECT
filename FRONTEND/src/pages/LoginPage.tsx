@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { useNavigate, Navigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
-import api from '../api/client'
 import { useI18n } from '../i18n'
 import { BrandMark, Icon } from '../components/Icon'
 import { CustodyChain, LangToggle, Notice, Swatch, useOnline } from '../components/ui'
@@ -12,10 +11,6 @@ import ReactionScene from '../scenes/ReactionScene'
 import CardScene from '../scenes/CardScene'
 import CurveScene from '../scenes/CurveScene'
 
-const DEMO = [
-  { id: 'OP001', pw: 'test123', role: 'OFFICER' as const },
-  { id: 'admin', pw: 'admin123', role: 'SUPERVISOR' as const },
-]
 const REF = getReference()
 const STORY = ['marquis:amphetamine:1', 'marquis:morphine:1'].map(id => {
   const r = REF.reactions.find(x => x.id === id)
@@ -50,12 +45,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const [demo, setDemo] = useState(false)  // demo accounts exist only when the server was seeded
   useReveal()
-
-  useEffect(() => {
-    api.get<{ demo?: boolean }>('/api/health').then(r => setDemo(!!r.data.demo)).catch(() => setDemo(false))
-  }, [])
 
   const sceneLabels = useMemo(() => ({
     mark: t('scene.mark'), warp: t('scene.warp'), correct: t('scene.correct'), read: t('scene.read'),
@@ -129,18 +119,6 @@ export default function LoginPage() {
                 </button>
               </p>
             </div>
-            {mode === 'login' && demo && (
-              <div className="demo">
-                <span className="demo-title">{t('login.demo')}</span>
-                <div className="demo-rows">
-                  {DEMO.map(d => (
-                    <button type="button" key={d.id} className="demo-row" onClick={() => { setOperatorId(d.id); setPassword(d.pw) }}>
-                      <span className="mono">{d.id} / {d.pw}</span><span>{t(`role.${d.role}`)}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
           </form>
         </div>
 

@@ -52,20 +52,27 @@ export function useScene(
     const pointer: Pointer = { x: 0, y: 0, over: 0, press: 0 }
     const aim = { x: 0, y: 0, over: 0, seen: false }
     let presses: { x: number; y: number; at: number }[] = []
-    const local = (e: PointerEvent) => {
+    // Pointer moves only record the client position; it is mapped onto the canvas once per drawn frame. Measuring the
+    // canvas on every move would force a layout per event (per scene, while scrolling too), which is what stutters.
+    let client: { x: number; y: number } | null = null
+    const local = (cx: number, cy: number) => {
       const b = canvas.getBoundingClientRect()
-      const x = e.clientX - b.left, y = e.clientY - b.top
+      const x = cx - b.left, y = cy - b.top
       return { x, y, inside: x >= 0 && y >= 0 && x <= b.width && y <= b.height }
     }
-    const onMove = (e: PointerEvent) => {
-      const p = local(e)
+    const track = () => {
+      if (!client) return
+      const p = local(client.x, client.y)
+      client = null
       aim.x = p.x; aim.y = p.y; aim.over = p.inside ? 1 : 0
       if (!aim.seen) { pointer.x = p.x; pointer.y = p.y; aim.seen = true }
     }
+    const onMove = (e: PointerEvent) => { client = { x: e.clientX, y: e.clientY } }
     const onDown = (e: PointerEvent) => {
-      const p = local(e)
+      if (!onScreen) return
+      const p = local(e.clientX, e.clientY)   // a press is rare: measure now so the tap lands where it was made
       if (!p.inside) return
-      onMove(e)
+      client = { x: e.clientX, y: e.clientY }; track()
       pointer.press = 1
       presses = [...presses.slice(-5), { x: p.x, y: p.y, at: clock }]
     }
@@ -85,6 +92,7 @@ export function useScene(
       const dt = Math.min(0.25, gap / 1000)   // keeps real-time pace on throttled frames, without jumps
       clock += dt
       last = now
+      track()
       const follow = 1 - Math.exp(-dt * 7)
       pointer.x += (aim.x - pointer.x) * follow
       pointer.y += (aim.y - pointer.y) * follow
